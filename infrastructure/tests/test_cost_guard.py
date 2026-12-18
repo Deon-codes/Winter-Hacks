@@ -40,7 +40,10 @@ _COMPILED = [(token, _make_pattern(token, wb)) for token, wb in _FORBIDDEN]
 def _collect_source_files() -> list[Path]:
     files: list[Path] = []
     for suffix in ("*.py", "*.ts"):
-        files.extend(_INFRA_ROOT.rglob(suffix))
+        for file in _INFRA_ROOT.rglob(suffix):
+            # Exclude node_modules (contains AWS CDK library type definitions for all services)
+            if "node_modules" not in file.parts:
+                files.append(file)
     return files
 
 
