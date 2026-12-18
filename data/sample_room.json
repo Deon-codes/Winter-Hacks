@@ -1,0 +1,27 @@
+{
+  "id": "bedroom-01",
+  "volume_m3": 32.0,
+  "occupants": 1,
+  "window": {
+    "type": "casement",
+    "area_m2": 1.5
+  },
+  "envelope": {
+    "insulation": "average"
+  },
+  "heater": {
+    "type": "radiator",
+    "power_w": 2000.0,
+    "setpoint_c": 20.0
+  },
+  "purifier": {
+    "cadr_m3h": 150.0
+  },
+  "comfort_floor_c": 18.0,
+  "location": {
+    "lat": 59.33,
+    "lon": 18.06
+  },
+  "wake_time": "07:00",
+  "tariff_per_kwh": 0.2
+}

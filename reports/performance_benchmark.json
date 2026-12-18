@@ -1,0 +1,68 @@
+{
+  "generated_at": "2026-12-18T17:07:00Z",
+  "note": "Measured from an actual CLI planning run (data/sample_plan_request.json) and the 30-day replay run on this machine. No performance target is claimed without measurement.",
+  "environment": {
+    "python": "3.12.8",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel"
+  },
+  "default_plan": {
+    "command": "python -m aeroguard.cli plan --request data/sample_plan_request.json",
+    "settings": {
+      "timestep_minutes": 5,
+      "horizon_hours": 24,
+      "window_start_interval_minutes": 15,
+      "mc_samples": 200,
+      "max_full_candidates": 128,
+      "seed": 20260101
+    },
+    "candidates_generated": 6136,
+    "candidates_nominal": 6136,
+    "candidates_full_mc": 128,
+    "nominal_simulations": 6136,
+    "mc_simulations": 26000,
+    "total_simulations": 32136,
+    "runtime_ms": 8573.8,
+    "runtime_ms_per_candidate_nominal": 0.2433,
+    "runtime_ms_per_mc_simulation": 0.2558,
+    "timing_ms": {
+      "preparation": 2.6,
+      "nominal_evaluation": 1493.1,
+      "robust_evaluation": 6651.8,
+      "pareto_selection": 3.2,
+      "do_nothing": 199.9,
+      "selected_prediction": 202.8,
+      "assembly": 222.7
+    },
+    "pareto_front_size": 46,
+    "feasible_candidates": 124,
+    "selected_candidate": {
+      "key": "w_s54_d4_cracked_pon_h18",
+      "heater_setpoint_c": 18.0,
+      "purifier_mode": "on",
+      "window": {
+        "start_step": 54,
+        "duration_steps": 4,
+        "intensity": "cracked"
+      }
+    },
+    "peak_memory": "not measured; metrics are accumulated online and simulation batches are capped at 24,576 simulations"
+  },
+  "default_plan_larger_shortlist_measured": {
+    "mc_samples": 200,
+    "max_full_candidates": 128,
+    "runtime_ms": 8573.8,
+    "note": "This is the run recorded in default_plan above."
+  },
+  "replay_30d": {
+    "command": "python -m aeroguard.cli replay --days 30 --charts --out reports/replay_30d",
+    "planning_calls": 30,
+    "planning_search": {
+      "window_start_interval_minutes": 60,
+      "mc_samples": 0
+    },
+    "candidates_per_day": 1544,
+    "planning_time_first_to_last_log_seconds": 44.0,
+    "note": "Replay also simulates four strategies per day in one batched call; wall-clock includes startup and exports."
+  }
+}

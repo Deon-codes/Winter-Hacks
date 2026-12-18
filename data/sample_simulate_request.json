@@ -1,0 +1,65 @@
+{
+  "room": {
+    "id": "bedroom-01",
+    "volume_m3": 32.0,
+    "occupants": 1,
+    "window": {
+      "type": "casement",
+      "area_m2": 1.5
+    },
+    "envelope": {
+      "insulation": "average"
+    },
+    "heater": {
+      "type": "radiator",
+      "power_w": 2000.0,
+      "setpoint_c": 20.0
+    },
+    "purifier": {
+      "cadr_m3h": 150.0
+    },
+    "comfort_floor_c": 18.0,
+    "location": {
+      "lat": 59.33,
+      "lon": 18.06
+    },
+    "wake_time": "07:00",
+    "tariff_per_kwh": 0.2
+  },
+  "forecast": {
+    "start": "2026-01-15T00:00:00Z",
+    "interval_minutes": 60,
+    "outdoor_temp_c": [-5.0, -5.5, -6.0, -6.3, -6.5, -6.2, -5.6, -4.8, -4.0, -3.4, -3.0, -2.8, -2.7, -2.9, -3.3, -3.9, -4.5, -5.0, -5.4, -5.7, -6.0, -6.2, -6.4, -6.5, -6.6],
+    "outdoor_pm25_ugm3": [18.0, 19.2, 20.1, 20.5, 20.0, 19.1, 18.2, 17.5, 17.0, 16.8, 16.9, 17.2, 17.6, 18.0, 18.4, 18.9, 19.5, 20.0, 20.4, 20.6, 20.3, 19.6, 18.8, 18.0, 17.2],
+    "metadata": {
+      "generated_at": "2026-01-15T00:00:00Z",
+      "source": "example_forecast",
+      "resolution_hours": 1.0,
+      "station_distance_km": 3.0,
+      "has_local_observations": false
+    }
+  },
+  "timestep_minutes": 15,
+  "include_comfort": true,
+  "actions": [
+    {
+      "type": "window",
+      "start": "2026-01-15T07:00:00Z",
+      "end": "2026-01-15T07:10:00Z",
+      "level": "cracked"
+    },
+    {
+      "type": "purifier",
+      "start": "2026-01-15T00:00:00Z",
+      "end": "2026-01-16T00:00:00Z",
+      "level": "on"
+    },
+    {
+      "type": "heater",
+      "start": "2026-01-15T00:00:00Z",
+      "end": "2026-01-16T00:00:00Z",
+      "level": 20.0
+    }
+  ],
+  "reference_time": "2026-01-15T00:00:00Z"
+}

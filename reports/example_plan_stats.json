@@ -1,0 +1,743 @@
+{
+  "stats": {
+    "candidates_generated": 6136,
+    "candidates_nominal": 6136,
+    "nominal_simulations": 6136,
+    "candidates_full_mc": 128,
+    "mc_simulations": 26000,
+    "total_simulations": 32136,
+    "mc_samples": 200,
+    "feasible_candidates": 124,
+    "final_pool_size": 124,
+    "pareto_front_size": 46,
+    "low_confidence_conservative_filter": false,
+    "calibration_applied": false,
+    "runtime_ms": 8573.766899993643,
+    "timing_ms": {
+      "preparation": 2.5791999651119113,
+      "nominal_evaluation": 1493.1303999619558,
+      "robust_evaluation": 6651.832100003958,
+      "pareto_selection": 3.204600012395531,
+      "do_nothing": 199.92739998269826,
+      "selected_prediction": 202.79099995968863,
+      "assembly": 222.68339997390285
+    }
+  },
+  "selected_candidate": {
+    "key": "w_s54_d4_cracked_pon_h18",
+    "heater_setpoint_c": 18.0,
+    "purifier_mode": "on",
+    "window": {
+      "start_step": 54,
+      "duration_steps": 4,
+      "intensity": "cracked"
+    }
+  },
+  "pareto_front": [
+    {
+      "candidate_key": "w_none_poff_h18",
+      "robust_co2_hours": 21.166666666666636,
+      "robust_pm25_occupied": 10.865163201456584,
+      "robust_cost": 2.094000694671664,
+      "robust_energy_kwh": 10.47000347335832,
+      "robust_min_temp_c": 18.0,
+      "window": null,
+      "purifier_mode": "off",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_none_pon_h18",
+      "robust_co2_hours": 21.166666666666636,
+      "robust_pm25_occupied": 2.176948154615341,
+      "robust_cost": 2.291625136625221,
+      "robust_energy_kwh": 11.458125683126104,
+      "robust_min_temp_c": 18.0,
+      "window": null,
+      "purifier_mode": "on",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s57_d4_cracked_poff_h18",
+      "robust_co2_hours": 18.833333333333336,
+      "robust_pm25_occupied": 11.005476364361868,
+      "robust_cost": 2.1905860608650856,
+      "robust_energy_kwh": 10.95293030432543,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 57,
+        "duration_steps": 4,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "off",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s3_d1_cracked_pon_h18",
+      "robust_co2_hours": 21.083333333333304,
+      "robust_pm25_occupied": 2.2089209008303974,
+      "robust_cost": 2.306812397286391,
+      "robust_energy_kwh": 11.534061986431956,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 3,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "on",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s57_d1_cracked_poff_h18",
+      "robust_co2_hours": 20.333333333333314,
+      "robust_pm25_occupied": 10.914803721485471,
+      "robust_cost": 2.117935258344026,
+      "robust_energy_kwh": 10.58967629172013,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 57,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "off",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s57_d1_cracked_pon_h18",
+      "robust_co2_hours": 20.333333333333314,
+      "robust_pm25_occupied": 2.2171714988689786,
+      "robust_cost": 2.307543717297234,
+      "robust_energy_kwh": 11.53771858648617,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 57,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "on",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s57_d2_cracked_poff_h18",
+      "robust_co2_hours": 19.43333333333333,
+      "robust_pm25_occupied": 10.952511582563368,
+      "robust_cost": 2.142181392650154,
+      "robust_energy_kwh": 10.71090696325077,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 57,
+        "duration_steps": 2,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "off",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s57_d2_cracked_pon_h18",
+      "robust_co2_hours": 19.43333333333333,
+      "robust_pm25_occupied": 2.2467355807338922,
+      "robust_cost": 2.3287075669532222,
+      "robust_energy_kwh": 11.643537834766109,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 57,
+        "duration_steps": 2,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "on",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s57_d3_cracked_poff_h18",
+      "robust_co2_hours": 19.0,
+      "robust_pm25_occupied": 10.98189811212598,
+      "robust_cost": 2.1664024951738288,
+      "robust_energy_kwh": 10.832012475869142,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 57,
+        "duration_steps": 3,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "off",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s57_d3_cracked_pon_h18",
+      "robust_co2_hours": 19.0,
+      "robust_pm25_occupied": 2.2731596764817814,
+      "robust_cost": 2.3526514514604413,
+      "robust_energy_kwh": 11.763257257302207,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 57,
+        "duration_steps": 3,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "on",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s57_d4_cracked_pon_h18",
+      "robust_co2_hours": 18.833333333333336,
+      "robust_pm25_occupied": 2.2973073155908907,
+      "robust_cost": 2.3756783810867104,
+      "robust_energy_kwh": 11.878391905433551,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 57,
+        "duration_steps": 4,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "on",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s63_d1_cracked_poff_h18",
+      "robust_co2_hours": 20.416666666666647,
+      "robust_pm25_occupied": 10.912360444746819,
+      "robust_cost": 2.117697533001741,
+      "robust_energy_kwh": 10.588487665008705,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 63,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "off",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s63_d1_cracked_pon_h18",
+      "robust_co2_hours": 20.416666666666647,
+      "robust_pm25_occupied": 2.216323183330219,
+      "robust_cost": 2.307387779001654,
+      "robust_energy_kwh": 11.53693889500827,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 63,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "on",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s66_d1_cracked_poff_h18",
+      "robust_co2_hours": 20.433333333333316,
+      "robust_pm25_occupied": 10.911306195488253,
+      "robust_cost": 2.117547411038418,
+      "robust_energy_kwh": 10.58773705519209,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 66,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "off",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s66_d1_cracked_pon_h18",
+      "robust_co2_hours": 20.433333333333316,
+      "robust_pm25_occupied": 2.215899373633887,
+      "robust_cost": 2.307289308846578,
+      "robust_energy_kwh": 11.53644654423289,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 66,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "on",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s72_d1_cracked_poff_h18",
+      "robust_co2_hours": 20.49999999999998,
+      "robust_pm25_occupied": 10.90951479382494,
+      "robust_cost": 2.117238838008387,
+      "robust_energy_kwh": 10.586194190041935,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 72,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "off",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s72_d1_cracked_pon_h18",
+      "robust_co2_hours": 20.49999999999998,
+      "robust_pm25_occupied": 2.215035449736032,
+      "robust_cost": 2.307086908131464,
+      "robust_energy_kwh": 11.53543454065732,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 72,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "on",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s75_d1_cracked_poff_h18",
+      "robust_co2_hours": 20.58333333333331,
+      "robust_pm25_occupied": 10.9091015717,
+      "robust_cost": 2.117038702497206,
+      "robust_energy_kwh": 10.58519351248603,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 75,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "off",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s75_d1_cracked_pon_h18",
+      "robust_co2_hours": 20.58333333333331,
+      "robust_pm25_occupied": 2.2146875051472645,
+      "robust_cost": 2.3069556374973437,
+      "robust_energy_kwh": 11.534778187486717,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 75,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "on",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s78_d1_cracked_poff_h18",
+      "robust_co2_hours": 20.666666666666643,
+      "robust_pm25_occupied": 10.908673237993185,
+      "robust_cost": 2.1168385696016467,
+      "robust_energy_kwh": 10.584192848008232,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 78,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "off",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s78_d1_cracked_pon_h18",
+      "robust_co2_hours": 20.666666666666643,
+      "robust_pm25_occupied": 2.214333520491524,
+      "robust_cost": 2.306824369353125,
+      "robust_energy_kwh": 11.534121846765625,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 78,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "on",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s81_d1_cracked_poff_h18",
+      "robust_co2_hours": 20.766666666666644,
+      "robust_pm25_occupied": 10.908232988647407,
+      "robust_cost": 2.1166384392371222,
+      "robust_energy_kwh": 10.58319219618561,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 81,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "off",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s81_d1_cracked_pon_h18",
+      "robust_co2_hours": 20.766666666666644,
+      "robust_pm25_occupied": 2.213977408699904,
+      "robust_cost": 2.3066931035961136,
+      "robust_energy_kwh": 11.533465517980568,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 81,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "on",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s84_d1_cracked_poff_h18",
+      "robust_co2_hours": 20.91666666666664,
+      "robust_pm25_occupied": 10.907867395936366,
+      "robust_cost": 2.116438311321833,
+      "robust_energy_kwh": 10.582191556609164,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 84,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "off",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s84_d1_cracked_pon_h18",
+      "robust_co2_hours": 20.91666666666664,
+      "robust_pm25_occupied": 2.2136426365893738,
+      "robust_cost": 2.306561840128042,
+      "robust_energy_kwh": 11.532809200640209,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 84,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "on",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s87_d1_cracked_poff_h18",
+      "robust_co2_hours": 20.99999999999997,
+      "robust_pm25_occupied": 10.907847499606069,
+      "robust_cost": 2.1162381857766794,
+      "robust_energy_kwh": 10.581190928883396,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 87,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "off",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s87_d1_cracked_pon_h18",
+      "robust_co2_hours": 20.99999999999997,
+      "robust_pm25_occupied": 2.213396922772447,
+      "robust_cost": 2.3064305788548047,
+      "robust_energy_kwh": 11.532152894274022,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 87,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "on",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s93_d1_cracked_poff_h18",
+      "robust_co2_hours": 21.083333333333304,
+      "robust_pm25_occupied": 10.9076273201049,
+      "robust_cost": 2.115837941493374,
+      "robust_energy_kwh": 10.57918970746687,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 93,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "off",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s93_d1_cracked_pon_h18",
+      "robust_co2_hours": 21.083333333333304,
+      "robust_pm25_occupied": 2.212891057642824,
+      "robust_cost": 2.306168062536455,
+      "robust_energy_kwh": 11.530840312682274,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 93,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "on",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s24_d1_cracked_poff_h18",
+      "robust_co2_hours": 20.333333333333314,
+      "robust_pm25_occupied": 10.927193520699156,
+      "robust_cost": 2.1176860119612293,
+      "robust_energy_kwh": 10.588430059806146,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 24,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "off",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s24_d1_cracked_pon_h18",
+      "robust_co2_hours": 20.333333333333314,
+      "robust_pm25_occupied": 2.2188683420462434,
+      "robust_cost": 2.307380415906733,
+      "robust_energy_kwh": 11.536902079533663,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 24,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "on",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s27_d1_cracked_poff_h18",
+      "robust_co2_hours": 20.16666666666665,
+      "robust_pm25_occupied": 10.926853593724061,
+      "robust_cost": 2.117760953541744,
+      "robust_energy_kwh": 10.58880476770872,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 27,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "off",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s27_d1_cracked_pon_h18",
+      "robust_co2_hours": 20.16666666666665,
+      "robust_pm25_occupied": 2.219038141238648,
+      "robust_cost": 2.3074295471912287,
+      "robust_energy_kwh": 11.537147735956141,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 27,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "on",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s30_d1_cracked_poff_h18",
+      "robust_co2_hours": 19.999999999999986,
+      "robust_pm25_occupied": 10.926635466384447,
+      "robust_cost": 2.117835897693562,
+      "robust_energy_kwh": 10.58917948846781,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 30,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "off",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s30_d1_cracked_pon_h18",
+      "robust_co2_hours": 19.999999999999986,
+      "robust_pm25_occupied": 2.219220281592152,
+      "robust_cost": 2.3074786814381794,
+      "robust_energy_kwh": 11.537393407190898,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 30,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "on",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s33_d1_cracked_poff_h18",
+      "robust_co2_hours": 19.916666666666654,
+      "robust_pm25_occupied": 10.926514872329404,
+      "robust_cost": 2.1179108443324104,
+      "robust_energy_kwh": 10.589554221662052,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 33,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "off",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s33_d1_cracked_pon_h18",
+      "robust_co2_hours": 19.916666666666654,
+      "robust_pm25_occupied": 2.219406534163017,
+      "robust_cost": 2.307527818521833,
+      "robust_energy_kwh": 11.537639092609163,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 33,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "on",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s36_d1_cracked_poff_h18",
+      "robust_co2_hours": 19.916666666666654,
+      "robust_pm25_occupied": 10.926094191359809,
+      "robust_cost": 2.1179816249348264,
+      "robust_energy_kwh": 10.589908124674134,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 36,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "off",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s54_d1_cracked_poff_h18",
+      "robust_co2_hours": 20.26666666666665,
+      "robust_pm25_occupied": 10.916249168310815,
+      "robust_cost": 2.118010356198919,
+      "robust_energy_kwh": 10.590051780994596,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 54,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "off",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s54_d1_cracked_pon_h18",
+      "robust_co2_hours": 20.26666666666665,
+      "robust_pm25_occupied": 2.2175970990456393,
+      "robust_cost": 2.3075929833049806,
+      "robust_energy_kwh": 11.537964916524901,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 54,
+        "duration_steps": 1,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "on",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s54_d2_cracked_poff_h18",
+      "robust_co2_hours": 19.366666666666664,
+      "robust_pm25_occupied": 10.95500604487738,
+      "robust_cost": 2.1423315875150575,
+      "robust_energy_kwh": 10.711657937575286,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 54,
+        "duration_steps": 2,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "off",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s54_d2_cracked_pon_h18",
+      "robust_co2_hours": 19.366666666666664,
+      "robust_pm25_occupied": 2.2475701228323373,
+      "robust_cost": 2.3288560581864397,
+      "robust_energy_kwh": 11.644280290932198,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 54,
+        "duration_steps": 2,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "on",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s54_d3_cracked_poff_h18",
+      "robust_co2_hours": 18.933333333333337,
+      "robust_pm25_occupied": 10.985166380043305,
+      "robust_cost": 2.1666277862131107,
+      "robust_energy_kwh": 10.833138931065553,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 54,
+        "duration_steps": 3,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "off",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s54_d3_cracked_pon_h18",
+      "robust_co2_hours": 18.933333333333337,
+      "robust_pm25_occupied": 2.2743068023647472,
+      "robust_cost": 2.352874186873686,
+      "robust_energy_kwh": 11.764370934368431,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 54,
+        "duration_steps": 3,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "on",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s54_d4_cracked_poff_h18",
+      "robust_co2_hours": 18.68333333333334,
+      "robust_pm25_occupied": 11.009327347566865,
+      "robust_cost": 2.190898952574737,
+      "robust_energy_kwh": 10.954494762873685,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 54,
+        "duration_steps": 4,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "off",
+      "heater_setpoint_c": 18.0
+    },
+    {
+      "candidate_key": "w_s54_d4_cracked_pon_h18",
+      "robust_co2_hours": 18.68333333333334,
+      "robust_pm25_occupied": 2.2987156819517254,
+      "robust_cost": 2.3758960264105964,
+      "robust_energy_kwh": 11.879480132052983,
+      "robust_min_temp_c": 18.0,
+      "window": {
+        "start_step": 54,
+        "duration_steps": 4,
+        "intensity": "cracked"
+      },
+      "purifier_mode": "on",
+      "heater_setpoint_c": 18.0
+    }
+  ],
+  "confidence": {
+    "level": "high",
+    "score": 95.0,
+    "components": {
+      "age_penalty": 0.0,
+      "resolution_penalty": 0.0,
+      "station_penalty": 0.0,
+      "missing_fraction": 0.0,
+      "coverage_gap_h": 0.0,
+      "has_local_observations": false,
+      "calibration": "none",
+      "source": "example_forecast",
+      "score": 95.0
+    }
+  },
+  "calibration": {
+    "applied": false,
+    "reason": "No station calibration provided.",
+    "age_hours": null,
+    "weight": null,
+    "pm25_ratio_effective": null,
+    "temp_offset_effective_c": null
+  }
+}

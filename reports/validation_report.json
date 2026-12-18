@@ -1,0 +1,1256 @@
+{
+  "generated_at": "2026-12-18T11:42:31.491792+00:00",
+  "engine": "aeroguard",
+  "engine_version": "2.0.0",
+  "separation_statement": "Analytical validation checks the numerical implementation against closed-form solutions and physical invariants. It is not validation against real-room measurements. No real-room measurements were supplied or fabricated; real-room validation is reported as not performed.",
+  "analytical_validation": {
+    "description": "Closed-form steady-state, decay and monotonicity checks plus comfort-floor rejection checks. Model sanity checks, not field measurements.",
+    "status": "passed",
+    "summary": {
+      "total": 16,
+      "passed": 16,
+      "failed": 0,
+      "all_passed": true,
+      "benchmarks": [
+        {
+          "name": "co2_benchmark_32m3_sleeper_1_1_ach",
+          "category": "co2",
+          "passed": true,
+          "expected": {
+            "approx_ppm": 730.0,
+            "analytical_ppm": 732.5
+          },
+          "actual": 732.5,
+          "tolerance": "\u00b115 ppm around the documented ~730 ppm sanity value",
+          "description": "Documented sanity check: 32 m3 bedroom, one sleeping occupant (11 L/h), 1.1 ACH, outdoor CO2 420 ppm. Model sanity check, not a field measurement.",
+          "details": {}
+        },
+        {
+          "name": "co2_low_ventilation_0_3_ach",
+          "category": "co2",
+          "passed": true,
+          "expected": 1565.833,
+          "actual": 1565.833,
+          "tolerance": "1e-6 ppm against the analytical formula",
+          "description": "Low-ventilation comparison at 0.3 ACH (same bedroom): analytical equilibrium is much higher than at 1.1 ACH.",
+          "details": {}
+        },
+        {
+          "name": "co2_simulation_reaches_analytical_steady_state",
+          "category": "co2",
+          "passed": true,
+          "expected": 855.0,
+          "actual": 855.0,
+          "tolerance": "\u00b11 ppm after 72 h",
+          "description": "Numerical integration converges to C_out + G*1000/(V*a).",
+          "details": {}
+        },
+        {
+          "name": "co2_exponential_decay",
+          "category": "co2",
+          "passed": true,
+          "expected": [
+            551.8192,
+            203.0029
+          ],
+          "actual": [
+            551.8192,
+            203.0029
+          ],
+          "tolerance": "1e-6 ppm",
+          "description": "With no generation, CO2 decays as C(t) = C0 * exp(-a*t).",
+          "details": {}
+        },
+        {
+          "name": "co2_higher_generation_increases_concentration",
+          "category": "co2",
+          "passed": true,
+          "expected": "1305.42 > 992.92",
+          "actual": 312.5,
+          "tolerance": "strict increase",
+          "description": "Higher CO2 generation gives higher equilibrium CO2.",
+          "details": {}
+        },
+        {
+          "name": "co2_higher_ventilation_reduces_excess",
+          "category": "co2",
+          "passed": true,
+          "expected": "312.5 < 1145.8",
+          "actual": 833.333,
+          "tolerance": "strict decrease",
+          "description": "Higher air exchange reduces the indoor CO2 excess over outdoors.",
+          "details": {}
+        },
+        {
+          "name": "pm25_steady_state_formula",
+          "category": "pm25",
+          "passed": true,
+          "expected": 2.35687,
+          "actual": 2.35687,
+          "tolerance": "\u00b10.01 ug/m3 after 240 h",
+          "description": "Constant-condition steady state C_in = a*P*C_out / (a + k + CADR_eff/V) with zero internal source.",
+          "details": {}
+        },
+        {
+          "name": "pm25_higher_cadr_reduces_concentration",
+          "category": "pm25",
+          "passed": true,
+          "expected": "2.3569 < 10.2570",
+          "actual": 7.9001,
+          "tolerance": "strict decrease",
+          "description": "A larger effective CADR lowers indoor PM2.5.",
+          "details": {}
+        },
+        {
+          "name": "pm25_higher_outdoor_increases_indoor",
+          "category": "pm25",
+          "passed": true,
+          "expected": "4.7137 > 2.3569",
+          "actual": 2.3569,
+          "tolerance": "strict increase",
+          "description": "Higher outdoor PM2.5 raises indoor PM2.5 under identical conditions.",
+          "details": {}
+        },
+        {
+          "name": "pm25_deposition_reduces_concentration",
+          "category": "pm25",
+          "passed": true,
+          "expected": "2.3569 < 2.5500",
+          "actual": 0.1931,
+          "tolerance": "strict decrease",
+          "description": "Positive deposition removes particles and lowers indoor PM2.5.",
+          "details": {}
+        },
+        {
+          "name": "thermal_stability_and_setpoint_holding",
+          "category": "thermal",
+          "passed": true,
+          "expected": "air temperature stays within 0.5 K of the 20 degC setpoint",
+          "actual": 0.0,
+          "tolerance": "0.5 K",
+          "description": "The exact exponential step is stable and the thermostat holds the setpoint.",
+          "details": {}
+        },
+        {
+          "name": "thermal_open_window_increases_heat_loss",
+          "category": "thermal",
+          "passed": true,
+          "expected": "open-window minimum air temperature lower than closed-window minimum",
+          "actual": {
+            "closed_min_c": 20.0,
+            "open_min_c": 18.081
+          },
+          "tolerance": "at least 0.05 K lower",
+          "description": "Opening the window increases heat loss and air cools quickly.",
+          "details": {}
+        },
+        {
+          "name": "thermal_higher_heater_output_increases_temperature",
+          "category": "thermal",
+          "passed": true,
+          "expected": "22.00 > 15.05",
+          "actual": {
+            "400W_final_c": 15.049,
+            "1200W_final_c": 22.0
+          },
+          "tolerance": "at least 0.5 K higher",
+          "description": "With identical conditions, more heater power gives a warmer room.",
+          "details": {}
+        },
+        {
+          "name": "thermal_mass_slower_than_air",
+          "category": "thermal",
+          "passed": true,
+          "expected": "air temperature drop at least twice the mass temperature drop",
+          "actual": {
+            "air_drop_c": 12.702,
+            "mass_drop_c": 1.159
+          },
+          "tolerance": "air drop > 2 x mass drop",
+          "description": "During a 40-minute window opening with no heater, the air node cools much faster than the wall/furniture mass node.",
+          "details": {}
+        },
+        {
+          "name": "thermal_operative_temperature_proxy",
+          "category": "thermal",
+          "passed": true,
+          "expected": 20.0,
+          "actual": 20.0,
+          "tolerance": "1e-9",
+          "description": "Operative temperature proxy equals (T_air + T_mass) / 2.",
+          "details": {}
+        },
+        {
+          "name": "comfort_floor_rejection",
+          "category": "comfort",
+          "passed": true,
+          "expected": {
+            "wide_opening_rejected_at_3000W": true,
+            "closed_accepted_at_3000W": true,
+            "both_rejected_when_heater_undersized": true
+          },
+          "actual": {
+            "wide_opening_rejected_at_3000W": true,
+            "closed_accepted_at_3000W": true,
+            "both_rejected_when_heater_undersized": true,
+            "wide_min_temp_c": 12.264,
+            "closed_min_temp_c": 18.0
+          },
+          "tolerance": "exact boolean checks",
+          "description": "Plans whose minimum air temperature falls below the comfort floor are marked infeasible; plans that stay above the floor are accepted.",
+          "details": {}
+        }
+      ]
+    }
+  },
+  "property_based_tests": {
+    "status": "passed",
+    "returncode": 0,
+    "passed": 115,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "total": 115,
+    "summary_line": "115 passed in 29.55s"
+  },
+  "sensitivity": {
+    "status": "completed",
+    "method": "One-at-a-time sweep from prior minimum to prior maximum using fixed parameter overrides. Deterministic planner (mc_samples=0) on a reduced search grid (window start every 60 minutes).",
+    "search_reduction_note": "Sensitivity runs use a 60-minute window-start interval instead of 15 minutes to keep the sweep practical; recommended ventilation duration is therefore quantised to the reduced grid.",
+    "scenario": {
+      "room_id": "reference-bedroom",
+      "volume_m3": 32.0,
+      "occupants": 1,
+      "insulation": "average",
+      "comfort_floor_c": 18.0,
+      "has_purifier": true,
+      "forecast_start": "2026-01-15T00:00:00+00:00"
+    },
+    "baseline_outputs": {
+      "hours_co2_above_1000": 16.75,
+      "mean_pm25_occupied": 1.8449,
+      "energy_kwh": 9.2583,
+      "cost": 1.8517,
+      "recommended_ventilation_minutes": 20.0
+    },
+    "outputs": [
+      "hours_co2_above_1000",
+      "mean_pm25_occupied",
+      "energy_kwh",
+      "cost",
+      "recommended_ventilation_minutes"
+    ],
+    "parameters": [
+      {
+        "name": "co2_generation_sleeping_lph",
+        "description": "CO2 generation rate of one sleeping person",
+        "unit": "L/h/person",
+        "minimum": 9.0,
+        "maximum": 13.0,
+        "evidence": "assumption",
+        "outputs": {
+          "hours_co2_above_1000": {
+            "at_min": 14.75,
+            "at_max": 18.6667,
+            "delta": 3.9167,
+            "abs_delta": 3.9167
+          },
+          "mean_pm25_occupied": {
+            "at_min": 1.8467,
+            "at_max": 1.8567,
+            "delta": 0.01,
+            "abs_delta": 0.01
+          },
+          "energy_kwh": {
+            "at_min": 9.2334,
+            "at_max": 9.2627,
+            "delta": 0.0293,
+            "abs_delta": 0.0293
+          },
+          "cost": {
+            "at_min": 1.8467,
+            "at_max": 1.8525,
+            "delta": 0.0059,
+            "abs_delta": 0.0059
+          },
+          "recommended_ventilation_minutes": {
+            "at_min": 15.0,
+            "at_max": 20.0,
+            "delta": 5.0,
+            "abs_delta": 5.0
+          }
+        }
+      },
+      {
+        "name": "co2_generation_awake_lph",
+        "description": "CO2 generation rate of one awake sedentary person",
+        "unit": "L/h/person",
+        "minimum": 14.0,
+        "maximum": 20.0,
+        "evidence": "assumption",
+        "outputs": {
+          "hours_co2_above_1000": {
+            "at_min": 16.5,
+            "at_max": 16.9167,
+            "delta": 0.4167,
+            "abs_delta": 0.4167
+          },
+          "mean_pm25_occupied": {
+            "at_min": 1.8211,
+            "at_max": 1.802,
+            "delta": -0.0191,
+            "abs_delta": 0.0191
+          },
+          "energy_kwh": {
+            "at_min": 9.1805,
+            "at_max": 9.105,
+            "delta": -0.0755,
+            "abs_delta": 0.0755
+          },
+          "cost": {
+            "at_min": 1.8361,
+            "at_max": 1.821,
+            "delta": -0.0151,
+            "abs_delta": 0.0151
+          },
+          "recommended_ventilation_minutes": {
+            "at_min": 15.0,
+            "at_max": 10.0,
+            "delta": -5.0,
+            "abs_delta": 5.0
+          }
+        }
+      },
+      {
+        "name": "outdoor_co2_ppm",
+        "description": "Outdoor CO2 concentration used when the forecast does not supply it",
+        "unit": "ppm",
+        "minimum": 400.0,
+        "maximum": 450.0,
+        "evidence": "assumption",
+        "outputs": {
+          "hours_co2_above_1000": {
+            "at_min": 16.1667,
+            "at_max": 17.25,
+            "delta": 1.0833,
+            "abs_delta": 1.0833
+          },
+          "mean_pm25_occupied": {
+            "at_min": 1.8325,
+            "at_max": 1.802,
+            "delta": -0.0304,
+            "abs_delta": 0.0304
+          },
+          "energy_kwh": {
+            "at_min": 9.2572,
+            "at_max": 9.105,
+            "delta": -0.1522,
+            "abs_delta": 0.1522
+          },
+          "cost": {
+            "at_min": 1.8514,
+            "at_max": 1.821,
+            "delta": -0.0304,
+            "abs_delta": 0.0304
+          },
+          "recommended_ventilation_minutes": {
+            "at_min": 20.0,
+            "at_max": 10.0,
+            "delta": -10.0,
+            "abs_delta": 10.0
+          }
+        }
+      },
+      {
+        "name": "air_exchange_closed_ach",
+        "description": "Closed-window air exchange rate (generic prior)",
+        "unit": "1/h (ACH)",
+        "minimum": 0.3,
+        "maximum": 0.9,
+        "evidence": "assumption",
+        "outputs": {
+          "hours_co2_above_1000": {
+            "at_min": 19.6667,
+            "at_max": 8.25,
+            "delta": -11.4167,
+            "abs_delta": 11.4167
+          },
+          "mean_pm25_occupied": {
+            "at_min": 1.1752,
+            "at_max": 2.6372,
+            "delta": 1.462,
+            "abs_delta": 1.462
+          },
+          "energy_kwh": {
+            "at_min": 7.8339,
+            "at_max": 11.3061,
+            "delta": 3.4722,
+            "abs_delta": 3.4722
+          },
+          "cost": {
+            "at_min": 1.5668,
+            "at_max": 2.2612,
+            "delta": 0.6944,
+            "abs_delta": 0.6944
+          },
+          "recommended_ventilation_minutes": {
+            "at_min": 20.0,
+            "at_max": 20.0,
+            "delta": 0.0,
+            "abs_delta": 0.0
+          }
+        }
+      },
+      {
+        "name": "air_exchange_open_cracked_ach",
+        "description": "Open-window air exchange rate, cracked window (before area scaling)",
+        "unit": "1/h (ACH)",
+        "minimum": 3.0,
+        "maximum": 6.0,
+        "evidence": "assumption",
+        "outputs": {
+          "hours_co2_above_1000": {
+            "at_min": 16.8333,
+            "at_max": 16.8333,
+            "delta": 0.0,
+            "abs_delta": 0.0
+          },
+          "mean_pm25_occupied": {
+            "at_min": 1.8163,
+            "at_max": 1.8189,
+            "delta": 0.0026,
+            "abs_delta": 0.0026
+          },
+          "energy_kwh": {
+            "at_min": 9.1545,
+            "at_max": 9.1577,
+            "delta": 0.0032,
+            "abs_delta": 0.0032
+          },
+          "cost": {
+            "at_min": 1.8309,
+            "at_max": 1.8315,
+            "delta": 0.0006,
+            "abs_delta": 0.0006
+          },
+          "recommended_ventilation_minutes": {
+            "at_min": 20.0,
+            "at_max": 10.0,
+            "delta": -10.0,
+            "abs_delta": 10.0
+          }
+        }
+      },
+      {
+        "name": "air_exchange_open_wide_ach",
+        "description": "Open-window air exchange rate, wide-open window (before area scaling)",
+        "unit": "1/h (ACH)",
+        "minimum": 6.0,
+        "maximum": 12.0,
+        "evidence": "assumption",
+        "outputs": {
+          "hours_co2_above_1000": {
+            "at_min": 16.8333,
+            "at_max": 16.75,
+            "delta": -0.0833,
+            "abs_delta": 0.0833
+          },
+          "mean_pm25_occupied": {
+            "at_min": 1.8189,
+            "at_max": 1.8449,
+            "delta": 0.0261,
+            "abs_delta": 0.0261
+          },
+          "energy_kwh": {
+            "at_min": 9.1577,
+            "at_max": 9.2583,
+            "delta": 0.1006,
+            "abs_delta": 0.1006
+          },
+          "cost": {
+            "at_min": 1.8315,
+            "at_max": 1.8517,
+            "delta": 0.0201,
+            "abs_delta": 0.0201
+          },
+          "recommended_ventilation_minutes": {
+            "at_min": 10.0,
+            "at_max": 20.0,
+            "delta": 10.0,
+            "abs_delta": 10.0
+          }
+        }
+      },
+      {
+        "name": "pm25_penetration_factor",
+        "description": "Outdoor-to-indoor PM2.5 penetration factor",
+        "unit": "-",
+        "minimum": 0.69,
+        "maximum": 0.84,
+        "evidence": "verified",
+        "outputs": {
+          "hours_co2_above_1000": {
+            "at_min": 16.75,
+            "at_max": 16.75,
+            "delta": 0.0,
+            "abs_delta": 0.0
+          },
+          "mean_pm25_occupied": {
+            "at_min": 1.6641,
+            "at_max": 2.0258,
+            "delta": 0.3618,
+            "abs_delta": 0.3618
+          },
+          "energy_kwh": {
+            "at_min": 9.2583,
+            "at_max": 9.2583,
+            "delta": 0.0,
+            "abs_delta": 0.0
+          },
+          "cost": {
+            "at_min": 1.8517,
+            "at_max": 1.8517,
+            "delta": 0.0,
+            "abs_delta": 0.0
+          },
+          "recommended_ventilation_minutes": {
+            "at_min": 20.0,
+            "at_max": 20.0,
+            "delta": 0.0,
+            "abs_delta": 0.0
+          }
+        }
+      },
+      {
+        "name": "pm25_deposition_rate_per_h",
+        "description": "Indoor PM2.5 deposition rate",
+        "unit": "1/h",
+        "minimum": 0.1,
+        "maximum": 0.49,
+        "evidence": "verified",
+        "outputs": {
+          "hours_co2_above_1000": {
+            "at_min": 16.75,
+            "at_max": 16.75,
+            "delta": 0.0,
+            "abs_delta": 0.0
+          },
+          "mean_pm25_occupied": {
+            "at_min": 1.9554,
+            "at_max": 1.7541,
+            "delta": -0.2013,
+            "abs_delta": 0.2013
+          },
+          "energy_kwh": {
+            "at_min": 9.2583,
+            "at_max": 9.2583,
+            "delta": 0.0,
+            "abs_delta": 0.0
+          },
+          "cost": {
+            "at_min": 1.8517,
+            "at_max": 1.8517,
+            "delta": 0.0,
+            "abs_delta": 0.0
+          },
+          "recommended_ventilation_minutes": {
+            "at_min": 20.0,
+            "at_max": 20.0,
+            "delta": 0.0,
+            "abs_delta": 0.0
+          }
+        }
+      },
+      {
+        "name": "purifier_effectiveness_factor",
+        "description": "Effective purifier CADR as a fraction of rated CADR",
+        "unit": "-",
+        "minimum": 0.6,
+        "maximum": 1.0,
+        "evidence": "assumption",
+        "outputs": {
+          "hours_co2_above_1000": {
+            "at_min": 16.75,
+            "at_max": 16.75,
+            "delta": 0.0,
+            "abs_delta": 0.0
+          },
+          "mean_pm25_occupied": {
+            "at_min": 2.3058,
+            "at_max": 1.5374,
+            "delta": -0.7684,
+            "abs_delta": 0.7684
+          },
+          "energy_kwh": {
+            "at_min": 9.2583,
+            "at_max": 9.2583,
+            "delta": 0.0,
+            "abs_delta": 0.0
+          },
+          "cost": {
+            "at_min": 1.8517,
+            "at_max": 1.8517,
+            "delta": 0.0,
+            "abs_delta": 0.0
+          },
+          "recommended_ventilation_minutes": {
+            "at_min": 20.0,
+            "at_max": 20.0,
+            "delta": 0.0,
+            "abs_delta": 0.0
+          }
+        }
+      },
+      {
+        "name": "purifier_electric_power_w",
+        "description": "Electrical power draw of the purifier when running",
+        "unit": "W",
+        "minimum": 20.0,
+        "maximum": 60.0,
+        "evidence": "to_verify",
+        "outputs": {
+          "hours_co2_above_1000": {
+            "at_min": 17.0,
+            "at_max": 16.75,
+            "delta": -0.25,
+            "abs_delta": 0.25
+          },
+          "mean_pm25_occupied": {
+            "at_min": 1.7691,
+            "at_max": 1.8449,
+            "delta": 0.0758,
+            "abs_delta": 0.0758
+          },
+          "energy_kwh": {
+            "at_min": 8.546,
+            "at_max": 9.7383,
+            "delta": 1.1924,
+            "abs_delta": 1.1924
+          },
+          "cost": {
+            "at_min": 1.7092,
+            "at_max": 1.9477,
+            "delta": 0.2385,
+            "abs_delta": 0.2385
+          },
+          "recommended_ventilation_minutes": {
+            "at_min": 5.0,
+            "at_max": 20.0,
+            "delta": 15.0,
+            "abs_delta": 15.0
+          }
+        }
+      },
+      {
+        "name": "u_value_average_w_m2k",
+        "description": "Envelope U-value for average insulation",
+        "unit": "W/(m2 K)",
+        "minimum": 0.35,
+        "maximum": 0.7,
+        "evidence": "to_verify",
+        "outputs": {
+          "hours_co2_above_1000": {
+            "at_min": 16.75,
+            "at_max": 16.75,
+            "delta": 0.0,
+            "abs_delta": 0.0
+          },
+          "mean_pm25_occupied": {
+            "at_min": 1.8449,
+            "at_max": 1.8449,
+            "delta": 0.0,
+            "abs_delta": 0.0
+          },
+          "energy_kwh": {
+            "at_min": 7.1783,
+            "at_max": 11.869,
+            "delta": 4.6907,
+            "abs_delta": 4.6907
+          },
+          "cost": {
+            "at_min": 1.4357,
+            "at_max": 2.3738,
+            "delta": 0.9381,
+            "abs_delta": 0.9381
+          },
+          "recommended_ventilation_minutes": {
+            "at_min": 20.0,
+            "at_max": 20.0,
+            "delta": 0.0,
+            "abs_delta": 0.0
+          }
+        }
+      },
+      {
+        "name": "h_air_mass_w_m2k",
+        "description": "Air-to-thermal-mass surface conductance per m2 of envelope",
+        "unit": "W/(m2 K)",
+        "minimum": 2.0,
+        "maximum": 5.0,
+        "evidence": "to_verify",
+        "outputs": {
+          "hours_co2_above_1000": {
+            "at_min": 16.75,
+            "at_max": 16.75,
+            "delta": 0.0,
+            "abs_delta": 0.0
+          },
+          "mean_pm25_occupied": {
+            "at_min": 1.8449,
+            "at_max": 1.8449,
+            "delta": 0.0,
+            "abs_delta": 0.0
+          },
+          "energy_kwh": {
+            "at_min": 7.7903,
+            "at_max": 10.9688,
+            "delta": 3.1785,
+            "abs_delta": 3.1785
+          },
+          "cost": {
+            "at_min": 1.5581,
+            "at_max": 2.1938,
+            "delta": 0.6357,
+            "abs_delta": 0.6357
+          },
+          "recommended_ventilation_minutes": {
+            "at_min": 20.0,
+            "at_max": 20.0,
+            "delta": 0.0,
+            "abs_delta": 0.0
+          }
+        }
+      },
+      {
+        "name": "thermal_mass_j_per_m3k",
+        "description": "Effective thermal mass (walls, floor, furniture) per m3 of room volume",
+        "unit": "J/(m3 K)",
+        "minimum": 80000.0,
+        "maximum": 250000.0,
+        "evidence": "to_verify",
+        "outputs": {
+          "hours_co2_above_1000": {
+            "at_min": 16.75,
+            "at_max": 16.75,
+            "delta": 0.0,
+            "abs_delta": 0.0
+          },
+          "mean_pm25_occupied": {
+            "at_min": 1.8449,
+            "at_max": 1.8449,
+            "delta": 0.0,
+            "abs_delta": 0.0
+          },
+          "energy_kwh": {
+            "at_min": 10.8257,
+            "at_max": 7.6492,
+            "delta": -3.1766,
+            "abs_delta": 3.1766
+          },
+          "cost": {
+            "at_min": 2.1651,
+            "at_max": 1.5298,
+            "delta": -0.6353,
+            "abs_delta": 0.6353
+          },
+          "recommended_ventilation_minutes": {
+            "at_min": 20.0,
+            "at_max": 20.0,
+            "delta": 0.0,
+            "abs_delta": 0.0
+          }
+        }
+      },
+      {
+        "name": "people_heat_sleeping_w",
+        "description": "Sensible + latent heat gain of one sleeping person",
+        "unit": "W",
+        "minimum": 65.0,
+        "maximum": 95.0,
+        "evidence": "to_verify",
+        "outputs": {
+          "hours_co2_above_1000": {
+            "at_min": 16.75,
+            "at_max": 16.75,
+            "delta": 0.0,
+            "abs_delta": 0.0
+          },
+          "mean_pm25_occupied": {
+            "at_min": 1.8449,
+            "at_max": 1.8449,
+            "delta": 0.0,
+            "abs_delta": 0.0
+          },
+          "energy_kwh": {
+            "at_min": 9.3783,
+            "at_max": 9.1383,
+            "delta": -0.24,
+            "abs_delta": 0.24
+          },
+          "cost": {
+            "at_min": 1.8757,
+            "at_max": 1.8277,
+            "delta": -0.048,
+            "abs_delta": 0.048
+          },
+          "recommended_ventilation_minutes": {
+            "at_min": 20.0,
+            "at_max": 20.0,
+            "delta": 0.0,
+            "abs_delta": 0.0
+          }
+        }
+      },
+      {
+        "name": "people_heat_awake_w",
+        "description": "Sensible + latent heat gain of one awake sedentary person",
+        "unit": "W",
+        "minimum": 100.0,
+        "maximum": 145.0,
+        "evidence": "to_verify",
+        "outputs": {
+          "hours_co2_above_1000": {
+            "at_min": 16.75,
+            "at_max": 16.75,
+            "delta": 0.0,
+            "abs_delta": 0.0
+          },
+          "mean_pm25_occupied": {
+            "at_min": 1.8449,
+            "at_max": 1.8449,
+            "delta": 0.0,
+            "abs_delta": 0.0
+          },
+          "energy_kwh": {
+            "at_min": 9.5783,
+            "at_max": 8.8583,
+            "delta": -0.72,
+            "abs_delta": 0.72
+          },
+          "cost": {
+            "at_min": 1.9157,
+            "at_max": 1.7717,
+            "delta": -0.144,
+            "abs_delta": 0.144
+          },
+          "recommended_ventilation_minutes": {
+            "at_min": 20.0,
+            "at_max": 20.0,
+            "delta": 0.0,
+            "abs_delta": 0.0
+          }
+        }
+      }
+    ],
+    "ranking": {
+      "hours_co2_above_1000": [
+        {
+          "parameter": "air_exchange_closed_ach",
+          "abs_delta": 11.4167,
+          "delta": -11.4167
+        },
+        {
+          "parameter": "co2_generation_sleeping_lph",
+          "abs_delta": 3.9167,
+          "delta": 3.9167
+        },
+        {
+          "parameter": "outdoor_co2_ppm",
+          "abs_delta": 1.0833,
+          "delta": 1.0833
+        },
+        {
+          "parameter": "co2_generation_awake_lph",
+          "abs_delta": 0.4167,
+          "delta": 0.4167
+        },
+        {
+          "parameter": "purifier_electric_power_w",
+          "abs_delta": 0.25,
+          "delta": -0.25
+        },
+        {
+          "parameter": "air_exchange_open_wide_ach",
+          "abs_delta": 0.0833,
+          "delta": -0.0833
+        },
+        {
+          "parameter": "air_exchange_open_cracked_ach",
+          "abs_delta": 0.0,
+          "delta": 0.0
+        },
+        {
+          "parameter": "h_air_mass_w_m2k",
+          "abs_delta": 0.0,
+          "delta": 0.0
+        },
+        {
+          "parameter": "people_heat_awake_w",
+          "abs_delta": 0.0,
+          "delta": 0.0
+        },
+        {
+          "parameter": "people_heat_sleeping_w",
+          "abs_delta": 0.0,
+          "delta": 0.0
+        },
+        {
+          "parameter": "pm25_deposition_rate_per_h",
+          "abs_delta": 0.0,
+          "delta": 0.0
+        },
+        {
+          "parameter": "pm25_penetration_factor",
+          "abs_delta": 0.0,
+          "delta": 0.0
+        },
+        {
+          "parameter": "purifier_effectiveness_factor",
+          "abs_delta": 0.0,
+          "delta": 0.0
+        },
+        {
+          "parameter": "thermal_mass_j_per_m3k",
+          "abs_delta": 0.0,
+          "delta": 0.0
+        },
+        {
+          "parameter": "u_value_average_w_m2k",
+          "abs_delta": 0.0,
+          "delta": 0.0
+        }
+      ],
+      "mean_pm25_occupied": [
+        {
+          "parameter": "air_exchange_closed_ach",
+          "abs_delta": 1.462,
+          "delta": 1.462
+        },
+        {
+          "parameter": "purifier_effectiveness_factor",
+          "abs_delta": 0.7684,
+          "delta": -0.7684
+        },
+        {
+          "parameter": "pm25_penetration_factor",
+          "abs_delta": 0.3618,
+          "delta": 0.3618
+        },
+        {
+          "parameter": "pm25_deposition_rate_per_h",
+          "abs_delta": 0.2013,
+          "delta": -0.2013
+        },
+        {
+          "parameter": "purifier_electric_power_w",
+          "abs_delta": 0.0758,
+          "delta": 0.0758
+        },
+        {
+          "parameter": "outdoor_co2_ppm",
+          "abs_delta": 0.0304,
+          "delta": -0.0304
+        },
+        {
+          "parameter": "air_exchange_open_wide_ach",
+          "abs_delta": 0.0261,
+          "delta": 0.0261
+        },
+        {
+          "parameter": "co2_generation_awake_lph",
+          "abs_delta": 0.0191,
+          "delta": -0.0191
+        },
+        {
+          "parameter": "co2_generation_sleeping_lph",
+          "abs_delta": 0.01,
+          "delta": 0.01
+        },
+        {
+          "parameter": "air_exchange_open_cracked_ach",
+          "abs_delta": 0.0026,
+          "delta": 0.0026
+        },
+        {
+          "parameter": "h_air_mass_w_m2k",
+          "abs_delta": 0.0,
+          "delta": 0.0
+        },
+        {
+          "parameter": "people_heat_awake_w",
+          "abs_delta": 0.0,
+          "delta": 0.0
+        },
+        {
+          "parameter": "people_heat_sleeping_w",
+          "abs_delta": 0.0,
+          "delta": 0.0
+        },
+        {
+          "parameter": "thermal_mass_j_per_m3k",
+          "abs_delta": 0.0,
+          "delta": 0.0
+        },
+        {
+          "parameter": "u_value_average_w_m2k",
+          "abs_delta": 0.0,
+          "delta": 0.0
+        }
+      ],
+      "energy_kwh": [
+        {
+          "parameter": "u_value_average_w_m2k",
+          "abs_delta": 4.6907,
+          "delta": 4.6907
+        },
+        {
+          "parameter": "air_exchange_closed_ach",
+          "abs_delta": 3.4722,
+          "delta": 3.4722
+        },
+        {
+          "parameter": "h_air_mass_w_m2k",
+          "abs_delta": 3.1785,
+          "delta": 3.1785
+        },
+        {
+          "parameter": "thermal_mass_j_per_m3k",
+          "abs_delta": 3.1766,
+          "delta": -3.1766
+        },
+        {
+          "parameter": "purifier_electric_power_w",
+          "abs_delta": 1.1924,
+          "delta": 1.1924
+        },
+        {
+          "parameter": "people_heat_awake_w",
+          "abs_delta": 0.72,
+          "delta": -0.72
+        },
+        {
+          "parameter": "people_heat_sleeping_w",
+          "abs_delta": 0.24,
+          "delta": -0.24
+        },
+        {
+          "parameter": "outdoor_co2_ppm",
+          "abs_delta": 0.1522,
+          "delta": -0.1522
+        },
+        {
+          "parameter": "air_exchange_open_wide_ach",
+          "abs_delta": 0.1006,
+          "delta": 0.1006
+        },
+        {
+          "parameter": "co2_generation_awake_lph",
+          "abs_delta": 0.0755,
+          "delta": -0.0755
+        },
+        {
+          "parameter": "co2_generation_sleeping_lph",
+          "abs_delta": 0.0293,
+          "delta": 0.0293
+        },
+        {
+          "parameter": "air_exchange_open_cracked_ach",
+          "abs_delta": 0.0032,
+          "delta": 0.0032
+        },
+        {
+          "parameter": "pm25_deposition_rate_per_h",
+          "abs_delta": 0.0,
+          "delta": 0.0
+        },
+        {
+          "parameter": "pm25_penetration_factor",
+          "abs_delta": 0.0,
+          "delta": 0.0
+        },
+        {
+          "parameter": "purifier_effectiveness_factor",
+          "abs_delta": 0.0,
+          "delta": 0.0
+        }
+      ],
+      "cost": [
+        {
+          "parameter": "u_value_average_w_m2k",
+          "abs_delta": 0.9381,
+          "delta": 0.9381
+        },
+        {
+          "parameter": "air_exchange_closed_ach",
+          "abs_delta": 0.6944,
+          "delta": 0.6944
+        },
+        {
+          "parameter": "h_air_mass_w_m2k",
+          "abs_delta": 0.6357,
+          "delta": 0.6357
+        },
+        {
+          "parameter": "thermal_mass_j_per_m3k",
+          "abs_delta": 0.6353,
+          "delta": -0.6353
+        },
+        {
+          "parameter": "purifier_electric_power_w",
+          "abs_delta": 0.2385,
+          "delta": 0.2385
+        },
+        {
+          "parameter": "people_heat_awake_w",
+          "abs_delta": 0.144,
+          "delta": -0.144
+        },
+        {
+          "parameter": "people_heat_sleeping_w",
+          "abs_delta": 0.048,
+          "delta": -0.048
+        },
+        {
+          "parameter": "outdoor_co2_ppm",
+          "abs_delta": 0.0304,
+          "delta": -0.0304
+        },
+        {
+          "parameter": "air_exchange_open_wide_ach",
+          "abs_delta": 0.0201,
+          "delta": 0.0201
+        },
+        {
+          "parameter": "co2_generation_awake_lph",
+          "abs_delta": 0.0151,
+          "delta": -0.0151
+        },
+        {
+          "parameter": "co2_generation_sleeping_lph",
+          "abs_delta": 0.0059,
+          "delta": 0.0059
+        },
+        {
+          "parameter": "air_exchange_open_cracked_ach",
+          "abs_delta": 0.0006,
+          "delta": 0.0006
+        },
+        {
+          "parameter": "pm25_deposition_rate_per_h",
+          "abs_delta": 0.0,
+          "delta": 0.0
+        },
+        {
+          "parameter": "pm25_penetration_factor",
+          "abs_delta": 0.0,
+          "delta": 0.0
+        },
+        {
+          "parameter": "purifier_effectiveness_factor",
+          "abs_delta": 0.0,
+          "delta": 0.0
+        }
+      ],
+      "recommended_ventilation_minutes": [
+        {
+          "parameter": "purifier_electric_power_w",
+          "abs_delta": 15.0,
+          "delta": 15.0
+        },
+        {
+          "parameter": "air_exchange_open_cracked_ach",
+          "abs_delta": 10.0,
+          "delta": -10.0
+        },
+        {
+          "parameter": "air_exchange_open_wide_ach",
+          "abs_delta": 10.0,
+          "delta": 10.0
+        },
+        {
+          "parameter": "outdoor_co2_ppm",
+          "abs_delta": 10.0,
+          "delta": -10.0
+        },
+        {
+          "parameter": "co2_generation_awake_lph",
+          "abs_delta": 5.0,
+          "delta": -5.0
+        },
+        {
+          "parameter": "co2_generation_sleeping_lph",
+          "abs_delta": 5.0,
+          "delta": 5.0
+        },
+        {
+          "parameter": "air_exchange_closed_ach",
+          "abs_delta": 0.0,
+          "delta": 0.0
+        },
+        {
+          "parameter": "h_air_mass_w_m2k",
+          "abs_delta": 0.0,
+          "delta": 0.0
+        },
+        {
+          "parameter": "people_heat_awake_w",
+          "abs_delta": 0.0,
+          "delta": 0.0
+        },
+        {
+          "parameter": "people_heat_sleeping_w",
+          "abs_delta": 0.0,
+          "delta": 0.0
+        },
+        {
+          "parameter": "pm25_deposition_rate_per_h",
+          "abs_delta": 0.0,
+          "delta": 0.0
+        },
+        {
+          "parameter": "pm25_penetration_factor",
+          "abs_delta": 0.0,
+          "delta": 0.0
+        },
+        {
+          "parameter": "purifier_effectiveness_factor",
+          "abs_delta": 0.0,
+          "delta": 0.0
+        },
+        {
+          "parameter": "thermal_mass_j_per_m3k",
+          "abs_delta": 0.0,
+          "delta": 0.0
+        },
+        {
+          "parameter": "u_value_average_w_m2k",
+          "abs_delta": 0.0,
+          "delta": 0.0
+        }
+      ]
+    }
+  },
+  "real_room_validation": {
+    "status": "not_performed",
+    "description": "No real-room measurements were supplied to the engine. No real-room measurements were fabricated.",
+    "note": "The 30-day replay uses a supplied dataset or synthetic data; see its metadata for the data source label."
+  },
+  "known_limitations": [
+    "Single well-mixed zone: spatial gradients inside the room are not modelled.",
+    "CO2 and PM2.5 models use constant-parameter analytical steps; outdoor CO2 uses the step midpoint and outdoor PM2.5 uses linear interpolation between forecast points.",
+    "Total air exchange is modelled as closed-window ACH plus open-window ACH when a window is open (parallel paths assumption).",
+    "Open-window ACH is scaled by window area with a square-root rule clipped to [0.5, 2.0]; the supplied 3-12 ACH range does not define a reference area.",
+    "The planner enumerates one window-opening event per day (start every 15 min, duration up to 20 min, cracked or wide); multiple openings per day are not searched.",
+    "Heater control assumes an ideal modulating thermostat capped at heater.power_w; real thermostats have deadbands and minimum run times.",
+    "Thermal envelope area is estimated from room volume assuming a square footprint and 2.5 m height.",
+    "Thermal mass, U-values, surface conductance, occupant heat gains and purifier electric power are engineering estimates marked to_verify, not measured values for the user's room.",
+    "Operative temperature is proxied as (T_air + T_mass)/2; humidity and air speed are assumed constant for PMV/PPD.",
+    "PMV/PPD is diagnostic; the comfort floor is a policy constraint on minimum air temperature.",
+    "Outdoor forecast uncertainty is not explicitly sampled: Monte Carlo samples physical room parameters while the forecast is treated as given. Confidence scoring flags weak forecasts and makes planning more conservative.",
+    "Station calibration only applies when a valid observation/model ratio or temperature offset is supplied with an observation timestamp; no observations are invented.",
+    "Occupancy defaults to all occupants present for 24 h, sleeping from 23:00 until wake_time; optional occupancy segments can override this.",
+    "The 30-day replay uses a supplied dataset or clearly labelled synthetic data; synthetic replay results are not claims about real historical weather.",
+    "Metrics reported in the Plan are robust estimates (80th percentile for minimisation objectives, 10th percentile for minimum temperature) unless deterministic mode (mc_samples=0) is used.",
+    "Forecast timestamps are interpreted as local clock time for the wake_time and occupancy schedule because the room contract has no timezone field."
+  ]
+}

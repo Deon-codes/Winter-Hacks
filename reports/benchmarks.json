@@ -1,0 +1,196 @@
+{
+  "total": 16,
+  "passed": 16,
+  "failed": 0,
+  "all_passed": true,
+  "benchmarks": [
+    {
+      "name": "co2_benchmark_32m3_sleeper_1_1_ach",
+      "category": "co2",
+      "passed": true,
+      "expected": {
+        "approx_ppm": 730.0,
+        "analytical_ppm": 732.5
+      },
+      "actual": 732.5,
+      "tolerance": "\u00b115 ppm around the documented ~730 ppm sanity value",
+      "description": "Documented sanity check: 32 m3 bedroom, one sleeping occupant (11 L/h), 1.1 ACH, outdoor CO2 420 ppm. Model sanity check, not a field measurement.",
+      "details": {}
+    },
+    {
+      "name": "co2_low_ventilation_0_3_ach",
+      "category": "co2",
+      "passed": true,
+      "expected": 1565.833,
+      "actual": 1565.833,
+      "tolerance": "1e-6 ppm against the analytical formula",
+      "description": "Low-ventilation comparison at 0.3 ACH (same bedroom): analytical equilibrium is much higher than at 1.1 ACH.",
+      "details": {}
+    },
+    {
+      "name": "co2_simulation_reaches_analytical_steady_state",
+      "category": "co2",
+      "passed": true,
+      "expected": 855.0,
+      "actual": 855.0,
+      "tolerance": "\u00b11 ppm after 72 h",
+      "description": "Numerical integration converges to C_out + G*1000/(V*a).",
+      "details": {}
+    },
+    {
+      "name": "co2_exponential_decay",
+      "category": "co2",
+      "passed": true,
+      "expected": [
+        551.8192,
+        203.0029
+      ],
+      "actual": [
+        551.8192,
+        203.0029
+      ],
+      "tolerance": "1e-6 ppm",
+      "description": "With no generation, CO2 decays as C(t) = C0 * exp(-a*t).",
+      "details": {}
+    },
+    {
+      "name": "co2_higher_generation_increases_concentration",
+      "category": "co2",
+      "passed": true,
+      "expected": "1305.42 > 992.92",
+      "actual": 312.5,
+      "tolerance": "strict increase",
+      "description": "Higher CO2 generation gives higher equilibrium CO2.",
+      "details": {}
+    },
+    {
+      "name": "co2_higher_ventilation_reduces_excess",
+      "category": "co2",
+      "passed": true,
+      "expected": "312.5 < 1145.8",
+      "actual": 833.333,
+      "tolerance": "strict decrease",
+      "description": "Higher air exchange reduces the indoor CO2 excess over outdoors.",
+      "details": {}
+    },
+    {
+      "name": "pm25_steady_state_formula",
+      "category": "pm25",
+      "passed": true,
+      "expected": 2.35687,
+      "actual": 2.35687,
+      "tolerance": "\u00b10.01 ug/m3 after 240 h",
+      "description": "Constant-condition steady state C_in = a*P*C_out / (a + k + CADR_eff/V) with zero internal source.",
+      "details": {}
+    },
+    {
+      "name": "pm25_higher_cadr_reduces_concentration",
+      "category": "pm25",
+      "passed": true,
+      "expected": "2.3569 < 10.2570",
+      "actual": 7.9001,
+      "tolerance": "strict decrease",
+      "description": "A larger effective CADR lowers indoor PM2.5.",
+      "details": {}
+    },
+    {
+      "name": "pm25_higher_outdoor_increases_indoor",
+      "category": "pm25",
+      "passed": true,
+      "expected": "4.7137 > 2.3569",
+      "actual": 2.3569,
+      "tolerance": "strict increase",
+      "description": "Higher outdoor PM2.5 raises indoor PM2.5 under identical conditions.",
+      "details": {}
+    },
+    {
+      "name": "pm25_deposition_reduces_concentration",
+      "category": "pm25",
+      "passed": true,
+      "expected": "2.3569 < 2.5500",
+      "actual": 0.1931,
+      "tolerance": "strict decrease",
+      "description": "Positive deposition removes particles and lowers indoor PM2.5.",
+      "details": {}
+    },
+    {
+      "name": "thermal_stability_and_setpoint_holding",
+      "category": "thermal",
+      "passed": true,
+      "expected": "air temperature stays within 0.5 K of the 20 degC setpoint",
+      "actual": 0.0,
+      "tolerance": "0.5 K",
+      "description": "The exact exponential step is stable and the thermostat holds the setpoint.",
+      "details": {}
+    },
+    {
+      "name": "thermal_open_window_increases_heat_loss",
+      "category": "thermal",
+      "passed": true,
+      "expected": "open-window minimum air temperature lower than closed-window minimum",
+      "actual": {
+        "closed_min_c": 20.0,
+        "open_min_c": 18.081
+      },
+      "tolerance": "at least 0.05 K lower",
+      "description": "Opening the window increases heat loss and air cools quickly.",
+      "details": {}
+    },
+    {
+      "name": "thermal_higher_heater_output_increases_temperature",
+      "category": "thermal",
+      "passed": true,
+      "expected": "22.00 > 15.05",
+      "actual": {
+        "400W_final_c": 15.049,
+        "1200W_final_c": 22.0
+      },
+      "tolerance": "at least 0.5 K higher",
+      "description": "With identical conditions, more heater power gives a warmer room.",
+      "details": {}
+    },
+    {
+      "name": "thermal_mass_slower_than_air",
+      "category": "thermal",
+      "passed": true,
+      "expected": "air temperature drop at least twice the mass temperature drop",
+      "actual": {
+        "air_drop_c": 12.702,
+        "mass_drop_c": 1.159
+      },
+      "tolerance": "air drop > 2 x mass drop",
+      "description": "During a 40-minute window opening with no heater, the air node cools much faster than the wall/furniture mass node.",
+      "details": {}
+    },
+    {
+      "name": "thermal_operative_temperature_proxy",
+      "category": "thermal",
+      "passed": true,
+      "expected": 20.0,
+      "actual": 20.0,
+      "tolerance": "1e-9",
+      "description": "Operative temperature proxy equals (T_air + T_mass) / 2.",
+      "details": {}
+    },
+    {
+      "name": "comfort_floor_rejection",
+      "category": "comfort",
+      "passed": true,
+      "expected": {
+        "wide_opening_rejected_at_3000W": true,
+        "closed_accepted_at_3000W": true,
+        "both_rejected_when_heater_undersized": true
+      },
+      "actual": {
+        "wide_opening_rejected_at_3000W": true,
+        "closed_accepted_at_3000W": true,
+        "both_rejected_when_heater_undersized": true,
+        "wide_min_temp_c": 12.264,
+        "closed_min_temp_c": 18.0
+      },
+      "tolerance": "exact boolean checks",
+      "description": "Plans whose minimum air temperature falls below the comfort floor are marked infeasible; plans that stay above the floor are accepted.",
+      "details": {}
+    }
+  ]
+}

@@ -1,0 +1,182 @@
+{
+  "generated_at": "2026-12-18T11:36:39.992177+00:00",
+  "engine": "aeroguard",
+  "engine_version": "2.0.0",
+  "days": 30,
+  "window": {
+    "start": "2026-01-01T00:00:00+00:00",
+    "end": "2026-01-31T00:00:00+00:00"
+  },
+  "data_source": {
+    "label": "synthetic_replay",
+    "is_synthetic": true,
+    "note": "Synthetic weather and PM2.5 generated with seed 12345. These are NOT historical observations and must not be presented as real weather.",
+    "resolution_hours": 1.0,
+    "synthetic_seed": 12345
+  },
+  "data_source_warning": "RESULTS BELOW USE SYNTHETIC OUTDOOR DATA AND ARE NOT HISTORICAL WEATHER RESULTS.",
+  "room": {
+    "id": "reference-bedroom",
+    "volume_m3": 32.0,
+    "occupants": 1,
+    "window": {
+      "type": "casement",
+      "area_m2": 1.5
+    },
+    "envelope": {
+      "insulation": "average"
+    },
+    "heater": {
+      "type": "radiator",
+      "power_w": 2000.0,
+      "setpoint_c": 20.0
+    },
+    "purifier": {
+      "cadr_m3h": 150.0
+    },
+    "comfort_floor_c": 18.0,
+    "location": {
+      "lat": 59.33,
+      "lon": 18.06
+    },
+    "wake_time": "07:00",
+    "tariff_per_kwh": 0.2
+  },
+  "planner_search": {
+    "window_start_interval_minutes": 60,
+    "mc_samples": 0,
+    "heater_setpoints_c": [
+      18.0,
+      19.0,
+      20.0,
+      21.0
+    ],
+    "window_durations_minutes": [
+      5,
+      10,
+      15,
+      20
+    ]
+  },
+  "planner_search_note": "Replay uses the documented planner with a reduced candidate grid for practical runtime: window start interval and mc_samples are reported in planner_search.",
+  "aggregate": {
+    "do_nothing": {
+      "label": "Do nothing",
+      "days_evaluated": 30,
+      "mean_hours_co2_above_1000_per_day": 23.841666666666665,
+      "total_hours_co2_above_1000": 715.25,
+      "mean_pm25_occupied_ugm3": 7.753249999999999,
+      "min_temp_c": 20.0,
+      "mean_min_temp_c": 20.0,
+      "mean_energy_kwh_per_day": 12.476846666666667,
+      "total_energy_kwh": 374.3054,
+      "mean_cost_per_day": 2.495363333333334,
+      "total_cost": 74.86090000000002,
+      "comfort_floor_violation_days": 0,
+      "comfort_floor_violation_hours_total": 0.0,
+      "mean_window_open_minutes_per_day": 0.0,
+      "mean_purifier_on_hours_per_day": 0.0
+    },
+    "fixed_airing": {
+      "label": "Fixed airing",
+      "days_evaluated": 30,
+      "mean_hours_co2_above_1000_per_day": 22.424966666666666,
+      "total_hours_co2_above_1000": 672.749,
+      "mean_pm25_occupied_ugm3": 8.072276666666667,
+      "min_temp_c": 13.0347,
+      "mean_min_temp_c": 15.99257666666667,
+      "mean_energy_kwh_per_day": 12.820533333333337,
+      "total_energy_kwh": 384.6160000000001,
+      "mean_cost_per_day": 2.5640999999999994,
+      "total_cost": 76.92299999999999,
+      "comfort_floor_violation_days": 28,
+      "comfort_floor_violation_hours_total": 4.667599999999998,
+      "mean_window_open_minutes_per_day": 10.0,
+      "mean_purifier_on_hours_per_day": 0.0
+    },
+    "triggered_airing": {
+      "label": "Outdoor-quality-triggered airing",
+      "days_evaluated": 30,
+      "mean_hours_co2_above_1000_per_day": 21.619443333333333,
+      "total_hours_co2_above_1000": 648.5833,
+      "mean_pm25_occupied_ugm3": 7.8935266666666655,
+      "min_temp_c": 19.7857,
+      "mean_min_temp_c": 19.99285666666667,
+      "mean_energy_kwh_per_day": 12.987286666666668,
+      "total_energy_kwh": 389.6186,
+      "mean_cost_per_day": 2.597463333333334,
+      "total_cost": 77.92390000000002,
+      "comfort_floor_violation_days": 0,
+      "comfort_floor_violation_hours_total": 0.0,
+      "mean_window_open_minutes_per_day": 29.333333333333332,
+      "mean_purifier_on_hours_per_day": 0.0
+    },
+    "aeroguard": {
+      "label": "AeroGuard optimised plan",
+      "days_evaluated": 30,
+      "mean_hours_co2_above_1000_per_day": 19.669423333333334,
+      "total_hours_co2_above_1000": 590.0827,
+      "mean_pm25_occupied_ugm3": 1.5976700000000004,
+      "min_temp_c": 18.0,
+      "mean_min_temp_c": 18.0,
+      "mean_energy_kwh_per_day": 12.570123333333331,
+      "total_energy_kwh": 377.10369999999995,
+      "mean_cost_per_day": 2.5140233333333333,
+      "total_cost": 75.4207,
+      "comfort_floor_violation_days": 0,
+      "comfort_floor_violation_hours_total": 0.0,
+      "mean_window_open_minutes_per_day": 18.666666666666668,
+      "mean_purifier_on_hours_per_day": 23.033333333333335
+    }
+  },
+  "comparisons_vs_do_nothing": {
+    "do_nothing": {
+      "delta_mean_hours_co2_above_1000_per_day": 0.0,
+      "delta_mean_pm25_occupied_ugm3": 0.0,
+      "delta_min_temp_c": 0.0,
+      "delta_total_energy_kwh": 0.0,
+      "delta_total_cost": 0.0,
+      "delta_comfort_floor_violation_days": 0
+    },
+    "fixed_airing": {
+      "delta_mean_hours_co2_above_1000_per_day": -1.4166999999999987,
+      "delta_mean_pm25_occupied_ugm3": 0.31902666666666857,
+      "delta_min_temp_c": -6.965299999999999,
+      "delta_total_energy_kwh": 10.310600000000079,
+      "delta_total_cost": 2.0620999999999725,
+      "delta_comfort_floor_violation_days": 28
+    },
+    "triggered_airing": {
+      "delta_mean_hours_co2_above_1000_per_day": -2.222223333333332,
+      "delta_mean_pm25_occupied_ugm3": 0.14027666666666683,
+      "delta_min_temp_c": -0.2143000000000015,
+      "delta_total_energy_kwh": 15.313199999999995,
+      "delta_total_cost": 3.0630000000000024,
+      "delta_comfort_floor_violation_days": 0
+    },
+    "aeroguard": {
+      "delta_mean_hours_co2_above_1000_per_day": -4.172243333333331,
+      "delta_mean_pm25_occupied_ugm3": -6.155579999999999,
+      "delta_min_temp_c": -2.0,
+      "delta_total_energy_kwh": 2.7982999999999265,
+      "delta_total_cost": 0.5597999999999814,
+      "delta_comfort_floor_violation_days": 0
+    }
+  },
+  "day_errors": [],
+  "exports": {
+    "daily_csv": "reports\\replay_30d\\daily_metrics.csv",
+    "summary_json": "reports\\replay_30d\\replay_summary.json",
+    "charts": [
+      "reports\\replay_30d\\co2_hours_daily.png",
+      "reports\\replay_30d\\pm25_daily.png",
+      "reports\\replay_30d\\energy_daily.png",
+      "reports\\replay_30d\\strategy_comparison.png"
+    ]
+  },
+  "known_limitations": [
+    "Replay uses perfect foresight of each day's outdoor series as the day's forecast.",
+    "AeroGuard planning in replay uses the planner search settings in planner_search.",
+    "Synthetic data is not real weather."
+  ]
+}
