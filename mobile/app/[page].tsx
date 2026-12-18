@@ -53,7 +53,18 @@ function Content({ reset }: { reset: () => void }) {
     start?: string;
     kind?: string;
   }>();
-  const { user, d, update, plan: p, error, refresh } = useApp();
+  const {
+    user,
+    d,
+    update,
+    plan: p,
+    error,
+    refresh,
+    demo,
+    setDemo,
+    stale,
+    time,
+  } = useApp();
   if (page === "Welcome") return <Welcome />;
   if (page === "Account" || page === "Profile")
     return <Account edit={page === "Profile"} />;
@@ -80,6 +91,11 @@ function Content({ reset }: { reset: () => void }) {
         <B title={d.name + " · Manage rooms"} on={() => go("Rooms")} />
         <T size={22}>Preferences</T>
         <ModeSelect />
+        <Pick
+          list={["Forecast service", "Demo weather"]}
+          value={demo ? "Demo weather" : "Forecast service"}
+          on={(v) => setDemo(v === "Demo weather")}
+        />
         <B bg={paper} title="Room & comfort settings" on={() => go("Edit")} />
         <B bg={paper} title="Notifications" on={() => go("Notifications")} />
         <B
@@ -151,20 +167,30 @@ function Content({ reset }: { reset: () => void }) {
       </>
     );
   if (page === "Validation") return <Validation />;
-  if (page === "Simulator") return <Simulator />;
+
   if (!p)
     return error ? (
       <>
         <T size={30}>Plan unavailable</T>
         <T soft>{error}</T>
         <B title="Retry" on={() => refresh()} />
-        <B bg={lilac} title="Use offline demo" on={() => refresh(true)} />
+        <B
+          bg={lilac}
+          title={demo ? "Use forecast service" : "Demo · synthetic weather"}
+          on={() => setDemo(!demo)}
+        />
       </>
     ) : (
       <View style={{ marginTop: 90, gap: 20 }}>
         <ActivityIndicator color={blue} />
         <T center>Preparing your forecast…</T>
       </View>
+    );
+  if (page === "Simulator")
+    return stale ? (
+      <B title="Refresh before simulating" on={refresh} />
+    ) : (
+      <Simulator key={time} />
     );
   const actions = [...p.actions]
     .filter((a) => Date.parse(a.end) > Date.now())
@@ -298,8 +324,8 @@ function Content({ reset }: { reset: () => void }) {
           </Card>
           <T soft>
             The line is the median estimate. The shaded range spans the 10th to
-            90th percentiles. Wider ranges mean more uncertainty. All weather
-            inputs are mock.
+            90th percentiles. Wider ranges mean more uncertainty. Indoor values
+            are predictions, not sensor measurements.
           </T>
           <B title="Scientific validation" on={() => go("Validation")} />
         </>
@@ -312,7 +338,8 @@ export default function Page() {
   const scroll = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
   const { page } = useLocalSearchParams<{ page: string }>(),
     main = tabs.includes(page),
-    { user, d, ready, mock, warning, refresh, offline, time } = useApp();
+    { user, d, ready, demo, warning, refresh, time, plan, age, error, stale } =
+      useApp();
   if (!ready) return null;
   if (!user.signed && !["Welcome", "Account"].includes(page))
     return <Redirect href="/Account" />;
@@ -349,15 +376,19 @@ export default function Page() {
             <View style={{ ...row, justifyContent: "space-between" }}>
               <View style={{ flex: 1 }}>
                 <T size={13} color={blue}>
-                  {offline
-                    ? "OFFLINE DEMO"
-                    : mock
-                      ? "MOCK DATA"
-                      : "MOCK WEATHER"}{" "}
-                  · ESTIMATES
+                  {demo ? "DEMO · SYNTHETIC WEATHER" : "FORECAST SERVICE"} ·
+                  PREDICTIONS
                 </T>
                 <T size={13} soft>
-                  {d.name} / {clock(time)} · {user.mode}
+                  {d.name} · {user.mode}{" "}
+                  {plan
+                    ? " / " +
+                      clock(time) +
+                      " · " +
+                      (error ? "Cached · " : stale ? "Stale · " : "") +
+                      Math.floor(age / 60000) +
+                      " min ago"
+                    : ""}
                 </T>
               </View>
               <Tap
@@ -368,6 +399,11 @@ export default function Page() {
                 <I name="refresh-cw" size={18} />
               </Tap>
             </View>
+          )}
+          {show && plan && error && (
+            <Tap on={refresh}>
+              <T>Refresh failed · {error} Tap to retry.</T>
+            </Tap>
           )}
           <Content
             reset={() => scroll.current?.scrollTo({ y: 0, animated: false })}

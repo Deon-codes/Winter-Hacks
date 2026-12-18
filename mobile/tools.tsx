@@ -2,10 +2,10 @@ import React, { useState } from "react";
 import { View, ActivityIndicator } from "react-native";
 import { T, B, Card, Pick, lilac, Aero } from "./ui";
 import { Summary, fmt } from "./dashboard";
-import { post, request, demo, Metrics, Action } from "./model";
+import { post, simulation, Metrics } from "./model";
 import { useApp } from "./state";
 export function Simulator() {
-  const { d, user, time, mock } = useApp(),
+  const { d, forecast } = useApp(),
     [delay, set] = useState("15 min"),
     [loading, busy] = useState(false),
     [error, fail] = useState(""),
@@ -18,27 +18,7 @@ export function Simulator() {
     fail("");
     show(undefined);
     try {
-      const mins = parseInt(delay),
-        { recommendation, ...body } = request(d, time, user.mode);
-      const stamp = (m: number) => new Date(time + m * 60000).toISOString();
-      const actions: Action[] = [
-        {
-          type: "window",
-          level: "wide",
-          start: stamp(mins),
-          end: stamp(mins + 10),
-        },
-      ];
-      if (mock) {
-        const metrics = demo(
-          { ...d, filter: "No", heater: "None" },
-          time,
-          "Cleanest",
-          mins,
-        ).metrics;
-        show({ metrics, comfort_violation_hours: 1 + mins / 60 });
-      } else
-        show(await post("simulate", { ...body, actions, horizon_hours: 24 }));
+      show(await post("simulate", simulation(d, forecast!, parseInt(delay))));
     } catch {
       fail("Simulation unavailable. Check your connection and retry.");
     } finally {
@@ -67,7 +47,7 @@ export function Simulator() {
               show(undefined);
             }}
           />
-          <B title="Run simulation" on={run} />
+          <B title={error ? "Retry simulation" : "Run simulation"} on={run} />
         </>
       )}
       {!!error && <T>{error}</T>}
@@ -82,8 +62,8 @@ export function Simulator() {
   );
 }
 export function Validation() {
-  const { mock } = useApp(),
-    [result, show] = useState<Awaited<ReturnType<typeof post<"validate">>>>(),
+  const [result, show] =
+      useState<Awaited<ReturnType<typeof post<"validate">>>>(),
     [loading, busy] = useState(false),
     [error, fail] = useState(false);
   async function run() {
@@ -108,12 +88,10 @@ export function Validation() {
           tests do not verify indoor measurements.
         </T>
       </Card>
-      {mock ? (
-        <T>Unavailable in demo mode. No benchmarks run.</T>
-      ) : loading ? (
+      {loading ? (
         <ActivityIndicator />
       ) : (
-        <B title="Run checks" on={run} />
+        <B title={error ? "Retry checks" : "Run checks"} on={run} />
       )}
       {error && <T>Checks unavailable. Retry when connected.</T>}
       {result && (

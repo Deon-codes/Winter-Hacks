@@ -18,6 +18,7 @@ import {
   Icon,
 } from "./ui";
 import { Plan, Action, keys, modes, Metrics } from "./model";
+import { interval } from "./model";
 import { clock, names, units } from "./forecast";
 import { useApp } from "./state";
 const icons: Record<Action["type"], Icon> = {
@@ -93,7 +94,8 @@ export function Timeline({
   );
 }
 export function Home({ p }: { p: Plan }) {
-  const { user, d, time } = useApp(),
+  const { user, d, time, now } = useApp(),
+    sample = Math.max(0, Math.floor((now - time) / interval)),
     h = new Date().getHours(),
     { width, fontScale } = useWindowDimensions();
   return (
@@ -142,7 +144,7 @@ export function Home({ p }: { p: Plan }) {
       <View style={{ ...row, justifyContent: "space-between" }}>
         <T size={21}>Room air</T>
         <T size={13} color={blue}>
-          ESTIMATED
+          PREDICTED
         </T>
       </View>
       <View
@@ -174,7 +176,7 @@ export function Home({ p }: { p: Plan }) {
                 {names[i]} ↗
               </T>
               <T size={25} color={i ? ink : paper}>
-                {p.predicted[k].p50[0].toFixed(i ? 1 : 0)}
+                {p.predicted[k].p50[sample]?.toFixed(i ? 1 : 0) ?? "—"}
               </T>
               <T size={13} color={i ? ink : paper}>
                 {units[i]}

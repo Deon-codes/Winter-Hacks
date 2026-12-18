@@ -141,6 +141,8 @@ export type Metrics = {
 type Band = { p10: number[]; p50: number[]; p90: number[] };
 export const keys = ["co2_ppm", "pm25_ugm3", "temp_c"] as const;
 export type Plan = {
+  generated_at: string;
+  horizon_h: number;
   actions: Action[];
   metrics: Metrics;
   predicted: Record<(typeof keys)[number], Band>;
@@ -148,23 +150,141 @@ export type Plan = {
   do_nothing: { metrics: Metrics };
   confidence: { level: string; reasons: string[] };
 };
-export const base = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, "");
-export const series = (fn: (i: number) => number, n = 25) =>
-  Array.from({ length: n }, (_, i) => fn(i));
-export function request(d: Draft, time: number, mode: Mode) {
-  const start = new Date(time).toISOString();
-  return {
-    room: room(d),
-    reference_time: start,
-    timestep_minutes: 15 as const,
-    recommendation: mode.toLowerCase(),
-    forecast: {
+export const base = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, "");
+export const provider = process.env.EXPO_PUBLIC_FORECAST_URL?.trim();
+export type Weather = {
+  start: string;
+  interval_minutes: 60;
+  outdoor_temp_c: number[];
+  outdoor_pm25_ugm3: number[];
+  outdoor_co2_ppm?: number[];
+  metadata: { source: string; generated_at?: string };
+};
+export const interval = 900000;
+const finite = Number.isFinite;
+const date = (v: unknown) => typeof v === "string" && finite(Date.parse(v));
+function series(
+  a: unknown,
+  n: number,
+  min = -Infinity,
+  max = Infinity,
+): a is number[] {
+  return (
+    Array.isArray(a) &&
+    a.length === n &&
+    a.every((v) => finite(v) && v >= min && v <= max)
+  );
+}
+function checkWeather(w: Weather, t: number, demo: boolean) {
+  const source = w?.metadata?.source;
+  if (
+    !date(w?.start) ||
+    Date.parse(w.start) !== t ||
+    w.interval_minutes !== 60 ||
+    !series(w.outdoor_temp_c, 25, -60, 60) ||
+    !series(w.outdoor_pm25_ugm3, 25, 0, 2000) ||
+    (w.outdoor_co2_ppm != null && !series(w.outdoor_co2_ppm, 25, 250, 5000)) ||
+    typeof source !== "string" ||
+    !source.trim() ||
+    /mock|synthetic|sample|demo|fixture|unknown/i.test(source) !== demo ||
+    (w.metadata.generated_at != null && !date(w.metadata.generated_at))
+  )
+    throw Error("Hourly forecast missing, misaligned or invalid.");
+  return w;
+}
+async function json(url: string, body?: unknown, signal?: AbortSignal) {
+  const controller = new AbortController(),
+    abort = () => controller.abort(),
+    timer = setTimeout(abort, 60000);
+  signal?.addEventListener("abort", abort);
+  try {
+    if (signal?.aborted) throw Error("Cancelled");
+    const res = await fetch(url, {
+      signal: controller.signal,
+      ...(body === undefined
+        ? {}
+        : {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          }),
+    });
+    const data = await res.json().catch(() => {
+      throw Error("Invalid API response (HTTP " + res.status + ")");
+    });
+    if (!res.ok || data?.error)
+      throw Error(data?.error?.message || "HTTP " + res.status);
+    return data;
+  } catch (e) {
+    if (controller.signal.aborted)
+      throw Error("Request cancelled or timed out.");
+    throw e;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", abort);
+  }
+}
+export async function weather(
+  d: Draft,
+  t: number,
+  demo: boolean,
+  signal?: AbortSignal,
+): Promise<Weather> {
+  const start = new Date(t).toISOString();
+  if (demo)
+    return {
       start,
       interval_minutes: 60,
-      outdoor_temp_c: series((i) => Math.round(15 + 5 * Math.sin(i / 4))),
-      outdoor_pm25_ugm3: series((i) => Math.round(24 + 9 * Math.cos(i / 4))),
-      metadata: { source: "mock" },
+      outdoor_temp_c: Array.from({ length: 25 }, (_, i) =>
+        Math.round(15 + 5 * Math.sin(i / 4)),
+      ),
+      outdoor_pm25_ugm3: Array.from({ length: 25 }, (_, i) =>
+        Math.round(24 + 9 * Math.cos(i / 4)),
+      ),
+      metadata: { source: "synthetic-demo" },
+    };
+  if (!provider)
+    throw Error("Set EXPO_PUBLIC_FORECAST_URL or select demo weather.");
+  const url =
+    provider +
+    (provider.includes("?") ? "&" : "?") +
+    "lat=" +
+    Number(d.lat) +
+    "&lon=" +
+    Number(d.lon) +
+    "&start=" +
+    encodeURIComponent(start) +
+    "&hours=24";
+  const data = await json(url, undefined, signal);
+  return checkWeather(data?.forecast ?? data, t, false);
+}
+export function request(d: Draft, forecast: Weather, mode: Mode) {
+  return {
+    room: room(d),
+    reference_time: forecast.start,
+    timestep_minutes: 15 as const,
+    recommendation: mode.toLowerCase(),
+    forecast,
+  };
+}
+export function simulation(d: Draft, forecast: Weather, delay: number) {
+  const stamp = (m: number) =>
+    new Date(Date.parse(forecast.start) + m * 60000).toISOString();
+  const actions: Action[] = [
+    {
+      type: "window",
+      level: "wide",
+      start: stamp(delay),
+      end: stamp(delay + 10),
     },
+  ];
+  return {
+    room: room(d),
+    reference_time: forecast.start,
+    timestep_minutes: 15 as const,
+    forecast,
+    actions,
+    horizon_hours: 24,
   };
 }
 type Request = ReturnType<typeof request>;
@@ -186,114 +306,121 @@ type Routes = {
     },
   ];
 };
+function metrics(m: Metrics) {
+  return (
+    !!m &&
+    finite(m.min_temp_c) &&
+    [m.cost, m.energy_kwh, m.hours_co2_above_1000, m.mean_pm25_occupied].every(
+      (v) => finite(v) && v >= 0,
+    ) &&
+    m.hours_co2_above_1000 <= 24
+  );
+}
+function action(a: Action) {
+  return (
+    date(a?.start) &&
+    date(a.end) &&
+    Date.parse(a.end) > Date.parse(a.start) &&
+    (a.type === "window"
+      ? ["cracked", "wide"].includes(String(a.level))
+      : a.type === "purifier"
+        ? ["on", "off"].includes(String(a.level))
+        : a.type === "heater" &&
+          (typeof a.level === "number" ||
+            (typeof a.level === "string" && !!a.level.trim())) &&
+          finite(Number(a.level)))
+  );
+}
+export function validPlan(p: Plan) {
+  return (
+    date(p?.generated_at) &&
+    p.horizon_h === 24 &&
+    metrics(p.metrics) &&
+    metrics(p.do_nothing?.metrics) &&
+    Array.isArray(p.actions) &&
+    p.actions.every(action) &&
+    Array.isArray(p.alternatives) &&
+    p.alternatives.every(
+      (a) =>
+        modes.some((m) => m.toUpperCase() === a?.key) && metrics(a.metrics),
+    ) &&
+    ["high", "medium", "low"].includes(p.confidence?.level) &&
+    Array.isArray(p.confidence.reasons) &&
+    p.confidence.reasons.every((x) => typeof x === "string") &&
+    keys.every((k) => {
+      const b = p.predicted?.[k];
+      return (
+        series(b?.p50, 97) &&
+        series(b.p10, 97) &&
+        series(b.p90, 97) &&
+        b.p50.every((v, i) => b.p10[i] <= v && v <= b.p90[i])
+      );
+    })
+  );
+}
 export async function post<K extends keyof Routes>(
   path: K,
   body: Routes[K][0],
+  signal?: AbortSignal,
 ): Promise<Routes[K][1]> {
-  const controller = new AbortController(),
-    timer = setTimeout(() => controller.abort(), 60000);
-  try {
-    const res = await fetch(base + "/" + path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    });
-    const data = await res.json();
-    if (!res.ok || data.error)
-      throw Error(data.error?.message || "Request failed");
-    if (
-      path === "plan" &&
-      (!data.confidence?.reasons ||
-        !data.do_nothing?.metrics ||
-        !Array.isArray(data.actions) ||
-        !Array.isArray(data.alternatives) ||
-        keys.some((k) =>
-          ["p10", "p50", "p90"].some((p) => !data.predicted?.[k]?.[p]?.length),
-        ))
-    )
-      throw Error("Incomplete plan");
-    return data;
-  } finally {
-    clearTimeout(timer);
-  }
+  if (!base) throw Error("Set EXPO_PUBLIC_API_URL and restart Expo.");
+  const data = await json(base + "/" + path, body, signal);
+  const record = (v: unknown) =>
+    !!v && typeof v === "object" && !Array.isArray(v);
+  const valid =
+    path === "plan"
+      ? validPlan(data)
+      : path === "simulate"
+        ? data?.horizon_h === 24 &&
+          metrics(data.metrics) &&
+          finite(data.comfort_violation_hours) &&
+          data.comfort_violation_hours >= 0 &&
+          data.comfort_violation_hours <= 24
+        : ["passed", "failed"].includes(data?.status) &&
+          Array.isArray(data.benchmarks) &&
+          data.benchmarks.length > 0 &&
+          data.benchmarks.every(record) &&
+          record(data.summary);
+  if (!valid) throw Error("Invalid or incomplete " + path + " response.");
+  return data;
 }
-export function demo(d: Draft, time: number, mode: Mode, delay = 15): Plan {
-  const r = room(d),
-    f = modes.indexOf(mode),
-    iso = (min: number) => new Date(time + 60000 * min).toISOString();
-  const actions: Action[] = [
-    {
-      type: "window",
-      level: f === 2 ? "wide" : "cracked",
-      start: iso(delay),
-      end: iso(delay + 10 + 5 * f),
-    },
-  ];
-  if (r.heater.power_w)
-    actions.push({
-      type: "heater",
-      level: +d.target,
-      start: iso(90),
-      end: iso(120),
-    });
-  if (r.purifier)
-    actions.push({
-      type: "purifier",
-      level: "on",
-      start: iso(180),
-      end: iso(240 + 30 * f),
-    });
-  function metrics(j: number) {
-    const energy_kwh =
-      (r.heater.power_w / 1000) * (1 + j * 0.3) +
-      (r.purifier && j >= 0 ? 0.06 * (1 + j) : 0);
-    return {
-      energy_kwh,
-      cost: energy_kwh * r.tariff_per_kwh,
-      min_temp_c: +d.target - 2 + j * 0.4,
-      mean_pm25_occupied: 16 - (j + 1) * (r.purifier ? 3 : 1) + delay / 60,
-      hours_co2_above_1000: 4 - j + delay / 60,
-    };
-  }
-  function band(mid: number, amp: number, width: number) {
-    const p50 = series(
-      (i) =>
-        mid +
-        amp *
-          (Math.sin(i / 6) +
-            0.4 * Math.sin(i / 2.6) -
-            0.45 * f * Math.min(i / 6, 1)),
-      96,
-    );
-    return {
-      p50,
-      p10: p50.map((v, i) => v - width * (1 + i / 96)),
-      p90: p50.map((v, i) => v + width * (1 + i / 96)),
-    };
-  }
-  return {
-    actions,
-    metrics: metrics(f),
-    confidence: {
-      level: "low",
-      reasons: [
-        "Illustrative curves and sample weather. No local sensor readings.",
-      ],
-    },
-    predicted: {
-      co2_ppm: band(
-        560 + Math.min(500, (3400 * r.occupants) / r.volume_m3),
-        145,
-        60,
-      ),
-      pm25_ugm3: band(13, 3, 2),
-      temp_c: band(+d.target, 1, 0.6),
-    },
-    alternatives: modes.map((m, j) => ({
-      key: m.toUpperCase(),
-      metrics: metrics(j),
-    })),
-    do_nothing: { metrics: metrics(-1) },
-  };
+export type Snapshot = {
+  key: string;
+  time: number;
+  forecast: Weather;
+  plan: Plan;
+};
+export function identity(d: Draft, mode: Mode, demo: boolean) {
+  return JSON.stringify([base, provider, room(d), mode, demo]);
+}
+export async function calculate(
+  d: Draft,
+  mode: Mode,
+  demo: boolean,
+  time: number,
+  signal?: AbortSignal,
+): Promise<Snapshot> {
+  if (!base) throw Error("Set EXPO_PUBLIC_API_URL and restart Expo.");
+  const forecast = await weather(d, time, demo, signal);
+  const plan = await post("plan", request(d, forecast, mode), signal);
+  return { key: identity(d, mode, demo), time, forecast, plan };
+}
+export function restore(
+  raw: string | null,
+  key: string,
+  demo: boolean,
+  now: number,
+): Snapshot | undefined {
+  try {
+    const s = JSON.parse(raw || "null");
+    if (
+      s?.key === key &&
+      finite(s.time) &&
+      now >= s.time &&
+      now - s.time < 86400000 &&
+      validPlan(s.plan) &&
+      checkWeather(s.forecast, s.time, demo)
+    )
+      return s;
+  } catch {}
 }

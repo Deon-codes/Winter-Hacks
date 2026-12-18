@@ -1,0 +1,121 @@
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { createServer } from "node:http";
+import assert from "node:assert/strict";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+test(
+  "HTTP client with repository scientific handler",
+  { timeout: 180000 },
+  async (t) => {
+    const bridge = spawn("python", ["-B", "dev_api.py", "--port", "0"], {
+      cwd: fileURLToPath(new URL("..", import.meta.url)),
+      stdio: ["ignore", "pipe", "inherit"],
+    });
+    t.after(() => bridge.kill());
+    const [line] = await once(bridge.stdout, "data");
+    process.env.EXPO_PUBLIC_API_URL = line.toString().trim();
+    const {
+      defaults,
+      calculate,
+      simulation,
+      post,
+      restore,
+      identity,
+      modes,
+      validPlan,
+      keys,
+      request,
+    } = await import("../model.ts");
+    const time = Date.now();
+    let balanced;
+    for (const mode of modes) {
+      const s = await calculate(defaults, mode, true, time);
+      const p = s.plan;
+      assert.ok(validPlan(p));
+      assert.deepEqual(
+        p.metrics,
+        p.alternatives.find((a) => a.key === mode.toUpperCase()).metrics,
+      );
+      for (const k of keys) assert.equal(p.predicted[k].p50.length, 97);
+      if (mode === "Balanced") balanced = s;
+      console.log(mode, p.actions.length, p.metrics.cost);
+    }
+    const changed = await calculate(
+      { ...defaults, people: "5" },
+      "Balanced",
+      true,
+      time,
+    );
+    assert.notDeepEqual(
+      changed.plan.predicted.co2_ppm.p50,
+      balanced.plan.predicted.co2_ppm.p50,
+    );
+    const raw = JSON.stringify(balanced);
+    assert.deepEqual(restore(raw, balanced.key, true, time), balanced);
+    for (const key of [
+      changed.key,
+      identity(defaults, "Balanced", false),
+      identity(defaults, "Cleanest", true),
+    ])
+      assert.equal(restore(raw, key, true, time), undefined);
+    assert.equal(restore(raw, balanced.key, true, time + 86400000), undefined);
+    const sim = await post(
+      "simulate",
+      simulation(defaults, balanced.forecast, 15),
+    );
+    assert.ok(Number.isFinite(sim.metrics.energy_kwh));
+    const checks = await post("validate", { suite: "analytical" });
+    assert.equal(checks.status, "passed");
+    console.log(
+      "Benchmarks",
+      checks.benchmarks.length,
+      "simulation kWh",
+      sim.metrics.energy_kwh,
+    );
+    await assert.rejects(
+      post(
+        "plan",
+        request({ ...defaults, people: "51" }, balanced.forecast, "Balanced"),
+      ),
+      /validation/i,
+    );
+  },
+);
+
+test("HTTP transport, malformed responses and unavailable forecast", async (t) => {
+  let status = 200,
+    data = "{}";
+  const server = createServer((req, res) => {
+    res.writeHead(status);
+    res.end(data);
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  process.env.EXPO_PUBLIC_API_URL = "http://127.0.0.1:" + server.address().port;
+  process.env.EXPO_PUBLIC_FORECAST_URL =
+    process.env.EXPO_PUBLIC_API_URL + "/forecast";
+  const { post, weather, defaults, calculate } =
+    await import("../model.ts?errors");
+  for (const path of ["plan", "simulate", "validate"])
+    await assert.rejects(post(path, {}), /Invalid/);
+  const now = Date.now(),
+    w = await weather(defaults, now, true);
+  data = JSON.stringify(w);
+  await assert.rejects(calculate(defaults, "Balanced", false, now), /forecast/);
+  w.metadata.source = "provider-contract-test";
+  data = JSON.stringify({ forecast: w });
+  assert.deepEqual(await weather(defaults, now, false), w);
+  data = "not JSON";
+  await assert.rejects(post("plan", {}), /Invalid API/);
+  status = 503;
+  data = "{}";
+  await assert.rejects(calculate(defaults, "Balanced", true, now), /503/);
+  await new Promise((resolve) => server.close(resolve));
+  await assert.rejects(
+    calculate(defaults, "Balanced", true, now),
+    /fetch failed/,
+  );
+});

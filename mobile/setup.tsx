@@ -220,8 +220,8 @@ export function Setup({
       {i === 0 && (
         <>
           <T soft>
-            Enter coordinates in decimal degrees. Weather is simulated for this
-            demo.
+            Enter coordinates in decimal degrees. Weather uses these coordinates
+            in forecast service mode.
           </T>
           <Tap
             on={() => set({ ...draft, lat: defaults.lat, lon: defaults.lon })}

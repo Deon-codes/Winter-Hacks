@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { View } from "react-native";
 import Svg, { Path, Line, Circle } from "react-native-svg";
 import { router } from "expo-router";
-import { keys, request, Plan } from "./model";
+import { keys, Plan } from "./model";
 import { useApp } from "./state";
 import { Card, B, T, Pick, row, lilac, blue, ink, paper } from "./ui";
 export const names = ["CO₂", "PM2.5", "Temp"],
@@ -14,7 +14,7 @@ export const clock = (t: number | string) =>
     hour12: false,
   });
 export function Forecast({ p, initial }: { p: Plan; initial: number }) {
-  const { d, time, user } = useApp(),
+  const { forecast, time, demo } = useApp(),
     [metric, set] = useState(names[initial] || names[0]),
     [h, hour] = useState(0),
     [width, measure] = useState(300);
@@ -22,7 +22,7 @@ export function Forecast({ p, initial }: { p: Plan; initial: number }) {
     b = p.predicted[keys[k]],
     n = b.p50.length,
     idx = Math.min(n - 1, Math.round((h * (n === 97 ? 96 : n)) / 24)),
-    weather = request(d, time, user.mode).forecast;
+    weather = forecast!;
   const low = Math.min(...b.p10),
     span = Math.max(1, Math.max(...b.p90) - low);
   const x = (i: number) => 10 + (280 * i) / Math.max(1, n - 1),
@@ -32,7 +32,7 @@ export function Forecast({ p, initial }: { p: Plan; initial: number }) {
   const value = (a: number[]) => a[idx].toFixed(k ? 1 : 0);
   return (
     <>
-      <T size={37}>Next 24 hours</T>
+      <T size={37}>24-hour forecast</T>
       <Pick list={names} value={metric} on={set} />
       <Card>
         <View style={{ ...row, justifyContent: "space-between" }}>
@@ -123,7 +123,7 @@ export function Forecast({ p, initial }: { p: Plan; initial: number }) {
         </T>
       </Card>
       <Card bg={lilac}>
-        <T>Outdoors · mock</T>
+        <T>Outdoors · {demo ? "Synthetic" : weather.metadata.source}</T>
         <T size={19}>
           {weather.outdoor_temp_c[h]} °C / PM2.5 {weather.outdoor_pm25_ugm3[h]}{" "}
           µg/m³
