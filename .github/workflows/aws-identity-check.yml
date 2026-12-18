@@ -1,0 +1,62 @@
+# aws-identity-check.yml
+#
+# Purpose:  Verify that GitHub Actions OIDC can assume the AeroGuardDeployer role.
+# Trigger:  Manual only (workflow_dispatch).
+# Actions:  Read-only — runs aws sts get-caller-identity only.
+#           NO deployment, bootstrap, CDK, or resource creation.
+#
+# Trust:    This workflow is authorised by the AeroGuardDeployer trust policy, which
+#           restricts assumption to exactly:
+#             sub = repo:Deon-codes@183292719/Winter-Hacks@1501884130:ref:refs/heads/main
+#           Any run on a different branch, PR, or fork will be denied by AWS.
+
+name: AWS Identity Check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  verify-identity:
+    name: Verify AeroGuardDeployer OIDC assumption
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::709476087672:role/AeroGuardDeployer
+          aws-region: ap-south-1
+          audience: sts.amazonaws.com
+          # No role-session-name randomisation needed for identity check;
+          # a fixed name makes CloudTrail easier to read.
+          role-session-name: github-oidc-identity-check
+
+      - name: Verify caller identity
+        run: |
+          echo "--- Caller Identity ---"
+          aws sts get-caller-identity --region ap-south-1
+          echo ""
+          echo "--- Verifying expected account and role ---"
+          IDENTITY=$(aws sts get-caller-identity --region ap-south-1 --output json)
+          ACCOUNT=$(echo "$IDENTITY" | python3 -c "import json,sys; print(json.load(sys.stdin)['Account'])")
+          ARN=$(echo "$IDENTITY" | python3 -c "import json,sys; print(json.load(sys.stdin)['Arn'])")
+
+          if [ "$ACCOUNT" != "709476087672" ]; then
+            echo "FAIL: Expected account 709476087672, got $ACCOUNT"
+            exit 1
+          fi
+
+          if [[ "$ARN" != *"assumed-role/AeroGuardDeployer/"* ]]; then
+            echo "FAIL: Expected AeroGuardDeployer in ARN, got $ARN"
+            exit 1
+          fi
+
+          echo "PASS: Account=$ACCOUNT"
+          echo "PASS: ARN=$ARN"
+          echo ""
+          echo "GitHub Actions OIDC → AeroGuardDeployer assumption successful."
+          echo "No resources were created or modified during this workflow."
