@@ -1,0 +1,121 @@
+/**
+ * Member 3 (Deon) — API Gateway HTTP API construct for AeroGuard v2.
+ *
+ * Routes
+ * ------
+ * POST   /rooms          → put_room
+ * PUT    /rooms/{id}     → put_room
+ * GET    /rooms/{id}/plan → get_plan
+ * POST   /rooms/{id}/feedback → feedback
+ * POST   /rooms/parse    → parse_room
+ *
+ * Authorization (DEVELOPMENT)
+ * ---------------------------
+ * For the hackathon dev environment, no authorizer is configured.
+ *
+ * Production would use Amazon Cognito User Pool JWT authorizer:
+ * - User signup/sign-in via Cognito hosted UI
+ * - Mobile app obtains ID token and access token
+ * - API Gateway validates JWT signature and claims
+ * - X-Owner-Id header derived from token's `sub` claim
+ * - No shared API secrets in mobile app
+ *
+ * See AUTHENTICATION_DESIGN.md for full production design.
+ *
+ * CORS
+ * ----
+ * Enabled for all origins (*) for hackathon frontend development.
+ * Production would restrict to specific mobile app origins.
+ */
+
+import * as cdk from 'aws-cdk-lib';
+import * as apigwv2 from 'aws-cdk-lib/aws-apigatewayv2';
+import * as apigwv2_integrations from 'aws-cdk-lib/aws-apigatewayv2-integrations';
+import * as lambda from 'aws-cdk-lib/aws-lambda';
+import { Construct } from 'constructs';
+
+export interface ApiConstructProps {
+  putRoomFunction: lambda.IFunction;
+  getPlanFunction: lambda.IFunction;
+  feedbackFunction: lambda.IFunction;
+  parseRoomFunction: lambda.IFunction;
+}
+
+export class ApiConstruct extends Construct {
+  public readonly httpApi: apigwv2.HttpApi;
+
+  constructor(scope: Construct, id: string, props: ApiConstructProps) {
+    super(scope, id);
+
+    // --- HTTP API ---
+    this.httpApi = new apigwv2.HttpApi(this, 'HttpApi', {
+      apiName: 'aeroguard-v2-api',
+      description: 'AeroGuard v2 — Member 3 (Deon) HTTP API (dev environment, no auth)',
+      corsPreflight: {
+        allowOrigins: ['*'],
+        allowMethods: [
+          apigwv2.CorsHttpMethod.GET,
+          apigwv2.CorsHttpMethod.POST,
+          apigwv2.CorsHttpMethod.PUT,
+          apigwv2.CorsHttpMethod.OPTIONS,
+        ],
+        allowHeaders: ['Content-Type', 'Authorization', 'X-Owner-Id'],
+        maxAge: cdk.Duration.days(1),
+      },
+    });
+
+    // --- Integrations ---
+    const putRoomIntegration = new apigwv2_integrations.HttpLambdaIntegration(
+      'PutRoomIntegration',
+      props.putRoomFunction,
+    );
+    const getPlanIntegration = new apigwv2_integrations.HttpLambdaIntegration(
+      'GetPlanIntegration',
+      props.getPlanFunction,
+    );
+    const feedbackIntegration = new apigwv2_integrations.HttpLambdaIntegration(
+      'FeedbackIntegration',
+      props.feedbackFunction,
+    );
+    const parseRoomIntegration = new apigwv2_integrations.HttpLambdaIntegration(
+      'ParseRoomIntegration',
+      props.parseRoomFunction,
+    );
+
+    // --- Routes ---
+    // POST /rooms
+    this.httpApi.addRoutes({
+      path: '/rooms',
+      methods: [apigwv2.HttpMethod.POST],
+      integration: putRoomIntegration,
+    });
+
+    // PUT /rooms/{id}
+    this.httpApi.addRoutes({
+      path: '/rooms/{id}',
+      methods: [apigwv2.HttpMethod.PUT],
+      integration: putRoomIntegration,
+    });
+
+    // GET /rooms/{id}/plan
+    this.httpApi.addRoutes({
+      path: '/rooms/{id}/plan',
+      methods: [apigwv2.HttpMethod.GET],
+      integration: getPlanIntegration,
+    });
+
+    // POST /rooms/{id}/feedback
+    this.httpApi.addRoutes({
+      path: '/rooms/{id}/feedback',
+      methods: [apigwv2.HttpMethod.POST],
+      integration: feedbackIntegration,
+    });
+
+    // POST /rooms/parse
+    this.httpApi.addRoutes({
+      path: '/rooms/parse',
+      methods: [apigwv2.HttpMethod.POST],
+      integration: parseRoomIntegration,
+    });
+  }
+}

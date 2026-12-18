@@ -1,6 +1,4 @@
-<<<<<<< HEAD
-
-# Python
+# Python generated files
 __pycache__/
 *.py[cod]
 *.egg-info/
@@ -8,19 +6,31 @@ __pycache__/
 .venv/
 venv/
 
-# AWS CDK generated output
-cdk.out/
+# Node dependencies
+node_modules/
 
-# Environment variables
+# Expo / React Native
+.expo/
+dist/
+
+# AWS CDK generated files
+cdk.out/
+infrastructure/cdk-ts/cdk.out/
+
+# TypeScript generated files
+infrastructure/cdk-ts/bin/*.js
+infrastructure/cdk-ts/bin/*.d.ts
+infrastructure/cdk-ts/lib/*.js
+infrastructure/cdk-ts/lib/*.d.ts
+
+# Local backups
+*.backup
+
+# Environment files
 .env
 .env.*
 !.env.example
-=======
-node_modules/
-.expo/
-dist/
-.env
-.env.local
+
+# Mobile build artifacts
 *.apk
 *.aab
->>>>>>> f3088ff (Implemented mobile app)
