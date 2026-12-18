@@ -142,13 +142,19 @@ grep -E "(NAT|LoadBalancer|EC2::Instance|RDS)" template.json
 
 ---
 
-## 🚀 Deployment Commands (DO NOT RUN YET)
+## 🚀 Deployment Commands
 
+**Prerequisites Check:**
 ```bash
-# 0. Prerequisites
-docker --version                     # Ensure Docker Desktop installed
-aws sts get-caller-identity          # Verify AWS credentials
+# Run automated preflight check
+./infrastructure/scripts/preflight-check.sh
+# ✓ Docker daemon... OK (Server version: 29.10.2)
+# ✓ AWS credentials... OK (Account: 709476087672)
+# ✓ All critical checks passed
+```
 
+**Deployment Steps:**
+```bash
 # 1. Bootstrap CDK (one-time, creates CDKToolkit stack)
 cd /Users/deonraj/Desktop/VSCODE/W/Winter-Hacks
 npx cdk bootstrap --profile aeroguard-hack

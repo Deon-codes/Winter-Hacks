@@ -391,10 +391,10 @@ grep -E "(NAT|LoadBalancer|EC2::Instance|RDS::DBInstance|RDS::DBCluster)" /tmp/a
 
 ### Before Deployment
 
-1. ✅ **Install Docker Desktop** (required for planner container build)
-   - Current status: **NOT INSTALLED** (blocker for `cdk deploy`)
-   - Install from: https://www.docker.com/products/docker-desktop
-   - Verify: `docker --version && docker ps`
+1. ✅ **Docker Desktop** (required for planner container build)
+   - Current status: **INSTALLED AND OPERATIONAL**
+   - Version: Docker Server 29.10.2
+   - Verification: Run `./infrastructure/scripts/preflight-check.sh`
 
 2. ⚠️ **Exit SES Sandbox** (required for notification delivery)
    - AWS Console → Amazon SES → "Request production access"
