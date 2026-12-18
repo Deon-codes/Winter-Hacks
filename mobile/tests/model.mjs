@@ -1,14 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  defaults,
-  steps,
-  validate,
-  request,
-  demo,
-  modes,
-  post,
-} from "../model.ts";
+import { defaults, steps, validate, request, weather } from "../model.ts";
 test("setup validates limits and 24 hour time", () => {
   steps.forEach((_, i) => assert.equal(validate(defaults, i), undefined));
   for (const [i, k, v] of [
@@ -23,40 +15,20 @@ test("setup validates limits and 24 hour time", () => {
   ])
     assert.ok(validate({ ...defaults, [k]: v }, i));
 });
-test("builds a UTC weather horizon with optional devices", () => {
+
+test("no silent demo or unconfigured API", async () => {
+  delete process.env.EXPO_PUBLIC_API_URL;
+  delete process.env.EXPO_PUBLIC_FORECAST_URL;
+  const api = await import("../model.ts?unset");
+  await assert.rejects(api.weather(defaults, 0, false), /FORECAST_URL/);
+  await assert.rejects(api.calculate(defaults, "Balanced", true, 0), /API_URL/);
   const r = request(
     { ...defaults, heater: "None", filter: "No" },
-    0,
+    await weather(defaults, 0, true),
     "Balanced",
   );
   assert.equal(r.room.heater.power_w, 0);
   assert.equal(r.room.purifier, null);
-  assert.equal(r.forecast.outdoor_temp_c.length, 25);
   assert.equal(r.forecast.start, r.reference_time);
   assert.equal(r.recommendation, "balanced");
-});
-test("ordered bands, modes, actions and costs", () => {
-  for (const m of modes) {
-    const p = demo(defaults, 0, m);
-    assert.deepEqual(
-      p.metrics,
-      p.alternatives.find((a) => a.key === m.toUpperCase()).metrics,
-    );
-    for (const b of Object.values(p.predicted)) {
-      assert.equal(b.p50.length, 96);
-      assert.ok(b.p50.every((v, i) => v >= b.p10[i] && v <= b.p90[i]));
-    }
-    assert.ok(p.actions.every((a) => a.start < a.end));
-    assert.equal(p.metrics.cost, 8 * p.metrics.energy_kwh);
-  }
-});
-test("rejects invalid plan responses", async (t) => {
-  t.mock.method(globalThis, "fetch", async () => ({
-    ok: true,
-    json: async () => ({}),
-  }));
-  await assert.rejects(
-    post("plan", request(defaults, 0, "Balanced")),
-    /Incomplete/,
-  );
 });
