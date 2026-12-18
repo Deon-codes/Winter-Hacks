@@ -18,8 +18,10 @@
 
 import * as cdk from 'aws-cdk-lib';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
+import * as iam from 'aws-cdk-lib/aws-iam';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as logs from 'aws-cdk-lib/aws-logs';
+import * as path from 'path';
 import { Construct } from 'constructs';
 
 export interface LambdasConstructProps {
@@ -37,6 +39,7 @@ export class LambdasConstruct extends Construct {
   public readonly parseRoomFunction: lambda.Function;
   public readonly refreshOutdoorFunction: lambda.Function;
   public readonly notifyFunction: lambda.Function;
+  public readonly forecastFunction: lambda.Function;
 
   constructor(scope: Construct, id: string, props: LambdasConstructProps) {
     super(scope, id);
@@ -50,23 +53,42 @@ export class LambdasConstruct extends Construct {
     };
 
     // Shared Lambda code asset (from workspace root, excluding infrastructure/cdk-ts)
-    // Use absolute path and followSymlinks:false to prevent recursive copying
-    const workspaceRoot = '/Users/deonraj/Desktop/VSCODE/W/Winter-Hacks';
-    const lambdaCode = lambda.Code.fromAsset(workspaceRoot, {
+    // Use path.resolve to compute workspace root relative to this file
+    const lambdaCode = lambda.Code.fromAsset(path.resolve(__dirname, '../../..'), {
       followSymlinks: cdk.SymlinkFollowMode.NEVER,
       exclude: [
         'infrastructure/cdk-ts',
+        'infrastructure/cdk-ts/**',
+        'mobile',
+        'mobile/**',
         '.git',
+        '.git/**',
         '.venv',
+        '.venv/**',
         'tests',
+        'tests/**',
+        '__pycache__',
         '**/__pycache__',
+        '**/__pycache__/**',
         '**/*.pyc',
         '.pytest_cache',
+        '.pytest_cache/**',
         '.hypothesis',
+        '.hypothesis/**',
         '*.egg-info',
+        '*.egg-info/**',
         'reports',
+        'reports/**',
         'data',
+        'data/**',
+        '.github',
+        '.github/**',
+        'node_modules',
+        'node_modules/**',
+        'cdk.out',
+        'cdk.out/**',
       ],
+      ignoreMode: cdk.IgnoreMode.GIT,
     });
 
     // --- put_room (API handler: 256 MB, 10s) ---
@@ -162,5 +184,29 @@ export class LambdasConstruct extends Construct {
     });
     props.roomsTable.grantReadData(this.notifyFunction);
     props.eventsTable.grantWriteData(this.notifyFunction);
+
+    // Grant SES SendEmail permission to notify Lambda
+    this.notifyFunction.addToRolePolicy(
+      new iam.PolicyStatement({
+        effect: iam.Effect.ALLOW,
+        actions: ['ses:SendEmail', 'ses:SendRawEmail'],
+        resources: ['*'],
+      }),
+    );
+
+    // --- forecast (API handler: 256 MB, 15s) ---
+    this.forecastFunction = new lambda.Function(this, 'ForecastFunction', {
+      functionName: 'aeroguard-forecast',
+      runtime: lambda.Runtime.PYTHON_3_12,
+      architecture: lambda.Architecture.ARM_64,
+      memorySize: 256,
+      timeout: cdk.Duration.seconds(15),
+      code: lambdaCode,
+      handler: 'infrastructure.backend.handlers.forecast.handler',
+      description: 'AeroGuard v2 — GET /forecast (Open-Meteo weather proxy)',
+      environment: commonEnv,
+      logRetention: logs.RetentionDays.ONE_WEEK,
+    });
+    // forecast does not access DynamoDB — only calls Open-Meteo API
   }
 }

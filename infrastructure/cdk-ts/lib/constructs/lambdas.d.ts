@@ -32,5 +32,6 @@ export declare class LambdasConstruct extends Construct {
     readonly parseRoomFunction: lambda.Function;
     readonly refreshOutdoorFunction: lambda.Function;
     readonly notifyFunction: lambda.Function;
+    readonly forecastFunction: lambda.Function;
     constructor(scope: Construct, id: string, props: LambdasConstructProps);
 }

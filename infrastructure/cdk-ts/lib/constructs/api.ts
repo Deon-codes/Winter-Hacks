@@ -39,6 +39,7 @@ export interface ApiConstructProps {
   getPlanFunction: lambda.IFunction;
   feedbackFunction: lambda.IFunction;
   parseRoomFunction: lambda.IFunction;
+  forecastFunction: lambda.IFunction;
 }
 
 export class ApiConstruct extends Construct {
@@ -81,6 +82,10 @@ export class ApiConstruct extends Construct {
       'ParseRoomIntegration',
       props.parseRoomFunction,
     );
+    const forecastIntegration = new apigwv2_integrations.HttpLambdaIntegration(
+      'ForecastIntegration',
+      props.forecastFunction,
+    );
 
     // --- Routes ---
     // POST /rooms
@@ -116,6 +121,13 @@ export class ApiConstruct extends Construct {
       path: '/rooms/parse',
       methods: [apigwv2.HttpMethod.POST],
       integration: parseRoomIntegration,
+    });
+
+    // GET /forecast
+    this.httpApi.addRoutes({
+      path: '/forecast',
+      methods: [apigwv2.HttpMethod.GET],
+      integration: forecastIntegration,
     });
   }
 }

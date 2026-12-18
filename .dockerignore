@@ -1,0 +1,45 @@
+# Docker ignore file for AeroGuard v2 Lambda/planner image builds
+# Prevents unnecessary files from being copied into Docker context
+
+# AWS CDK build artifacts
+infrastructure/cdk-ts/
+cdk.out/
+
+# Mobile app
+mobile/
+
+# Git
+.git/
+.github/
+
+# Python artifacts
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/*.egg-info/
+.pytest_cache/
+.hypothesis/
+.venv/
+venv/
+
+# Node
+node_modules/
+
+# Local data and reports
+data/
+reports/
+
+# Environment files (secrets)
+.env
+.env.*
+!.env.example
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db

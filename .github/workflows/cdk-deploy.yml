@@ -1,0 +1,135 @@
+# cdk-deploy.yml
+#
+# Purpose:  Deploy AeroGuard v2 infrastructure via AWS CDK.
+# Trigger:  Manual only (workflow_dispatch) — never automatic.
+# Region:   ap-south-1 (Mumbai) — the only permitted Region for this project.
+#
+# Pre-deployment checks:
+# 1. TypeScript compilation (npm run build)
+# 2. CDK synthesis (cdk synth)
+# 3. CDK diff (shows changes before deployment)
+#
+# Deployment:
+# - Runs `cdk deploy --require-approval never` only after manual approval
+# - Uses AeroGuardDeployer OIDC role with least-privilege permissions
+# - Deploys to stack: aeroguard-v2-dev
+#
+# Trust policy restriction:
+#   The AeroGuardDeployer role trust policy restricts assumption to:
+#     sub = repo:Deon-codes@183292719/Winter-Hacks@1501884130:ref:refs/heads/main
+#   Runs on other branches, PRs, or forks will be denied by AWS.
+
+name: CDK Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'Action to perform'
+        required: true
+        type: choice
+        options:
+          - 'diff-only'
+          - 'deploy'
+        default: 'diff-only'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  cdk-deploy:
+    name: CDK ${{ github.event.inputs.action }}
+    runs-on: ubuntu-latest
+    
+    defaults:
+      run:
+        working-directory: infrastructure/cdk-ts
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: infrastructure/cdk-ts/package-lock.json
+
+      - name: Install CDK dependencies
+        run: npm ci
+
+      - name: Compile TypeScript
+        run: npm run build
+
+      - name: Run CDK tests (if any)
+        run: npm test || echo "No tests configured"
+        continue-on-error: true
+
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::709476087672:role/AeroGuardDeployer
+          aws-region: ap-south-1
+          audience: sts.amazonaws.com
+          role-session-name: github-cdk-${{ github.run_id }}
+
+      - name: Verify AWS identity
+        run: |
+          echo "--- Caller Identity ---"
+          aws sts get-caller-identity --region ap-south-1
+
+      - name: Check CDK bootstrap status
+        id: bootstrap-check
+        run: |
+          echo "Checking if CDKToolkit stack exists in ap-south-1..."
+          if aws cloudformation describe-stacks --stack-name CDKToolkit --region ap-south-1 &>/dev/null; then
+            echo "CDKToolkit stack found"
+            echo "bootstrapped=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "CDKToolkit stack NOT found"
+            echo "bootstrapped=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Fail if not bootstrapped
+        if: steps.bootstrap-check.outputs.bootstrapped != 'true'
+        run: |
+          echo "ERROR: CDK bootstrap has not been run in ap-south-1"
+          echo "Run the following command locally with admin credentials:"
+          echo "  cdk bootstrap aws://709476087672/ap-south-1"
+          exit 1
+
+      - name: CDK synthesize
+        run: npx cdk synth --region ap-south-1
+
+      - name: CDK diff
+        id: cdk-diff
+        run: |
+          echo "--- CDK Diff ---"
+          npx cdk diff aeroguard-v2-dev --region ap-south-1 || true
+          echo ""
+          echo "Diff complete. Review changes above."
+
+      - name: CDK deploy
+        if: github.event.inputs.action == 'deploy'
+        run: |
+          echo "--- CDK Deploy ---"
+          echo "Deploying stack: aeroguard-v2-dev"
+          echo "Region: ap-south-1"
+          echo ""
+          npx cdk deploy aeroguard-v2-dev \
+            --region ap-south-1 \
+            --require-approval never \
+            --verbose
+
+      - name: Deployment summary
+        if: github.event.inputs.action == 'deploy'
+        run: |
+          echo ""
+          echo "=== Deployment Complete ==="
+          echo "Stack: aeroguard-v2-dev"
+          echo "Region: ap-south-1"
+          echo ""
+          echo "To view stack outputs:"
+          echo "  aws cloudformation describe-stacks --stack-name aeroguard-v2-dev --region ap-south-1 --query 'Stacks[0].Outputs'"
