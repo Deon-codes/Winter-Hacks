@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 
 # Python
 __pycache__/
@@ -14,3 +15,12 @@ cdk.out/
 .env
 .env.*
 !.env.example
+=======
+node_modules/
+.expo/
+dist/
+.env
+.env.local
+*.apk
+*.aab
+>>>>>>> f3088ff (Implemented mobile app)

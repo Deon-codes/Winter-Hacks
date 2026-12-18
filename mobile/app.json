@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "AeroGuard",
+    "slug": "aeroguard",
+    "scheme": "aeroguard",
+    "plugins": [
+      "expo-router"
+    ],
+    "backgroundColor": "#F8F5ED",
+    "ios": {
+      "supportsTablet": true
+    }
+  }
+}
