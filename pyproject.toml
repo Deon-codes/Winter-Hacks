@@ -19,14 +19,19 @@ dev = [
     "pytest>=8.0",
     "hypothesis>=6.0",
     "matplotlib>=3.8",
+    "timezonefinder>=6.0",
 ]
 
 [tool.setuptools.packages.find]
 include = ["aeroguard*"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "infrastructure/tests"]
 addopts = "-q"
 filterwarnings = [
     "ignore::DeprecationWarning",
+]
+
+markers = [
+    "network: marks tests that make real network calls (deselect with -m 'not network')",
 ]
