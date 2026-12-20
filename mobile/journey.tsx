@@ -98,17 +98,14 @@ export function Preferences() {
         on={async () => {
           try {
             const result = await sendTestNotification();
+            if (result === "denied") return; // authorize already displayed the reason.
             Alert.alert(
               result === "sent"
                 ? "Test notification sent"
-                : result === "unsupported"
-                  ? "Use the installed app"
-                  : "Notifications are off",
+                : "Use the installed app",
               result === "sent"
                 ? "You should see a Fresco notification now. Check device notification settings if it does not appear."
-                : result === "unsupported"
-                  ? "Local notifications need the iOS or Android app."
-                  : "Allow Fresco notifications in device settings, then try again.",
+                : "Local notifications need the iOS or Android app.",
             );
           } catch {
             Alert.alert("Test notification failed", "Check device notification settings and try again.");

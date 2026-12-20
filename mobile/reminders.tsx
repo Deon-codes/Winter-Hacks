@@ -2,9 +2,22 @@ import { useEffect, useState } from "react";
 import { Alert, Platform, Linking } from "react-native";
 import { router, useRootNavigationState } from "expo-router";
 import * as N from "expo-notifications";
+import { isRunningInExpoGo } from "expo";
 import { useApp } from "./state";
 import { Prefs, reminders } from "./schedule";
-const channel = "aero-plan";
+// Expo Go owns the Android channels and can reject custom channel creation.
+const channel = Platform.OS === "android" && !isRunningInExpoGo() ? "aero-plan" : undefined;
+async function prepareChannel() {
+  if (!channel) return;
+  const result = await N.setNotificationChannelAsync(channel, {
+    name: "Room reminders",
+    importance: N.AndroidImportance.HIGH,
+    vibrationPattern: [0, 250, 200, 250],
+    lightColor: "#494FE4",
+  });
+  if (result?.importance === N.AndroidImportance.NONE)
+    throw Error("Room reminders are disabled in Android settings.");
+}
 N.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowBanner: true,
@@ -15,13 +28,7 @@ N.setNotificationHandler({
 });
 export async function authorize() {
   try {
-    if (Platform.OS === "android")
-      await N.setNotificationChannelAsync(channel, {
-        name: "Room reminders",
-        importance: N.AndroidImportance.HIGH,
-        vibrationPattern: [0, 250, 200, 250],
-        lightColor: "#494FE4",
-      });
+    await prepareChannel();
     const state = await N.getPermissionsAsync();
     if (
       state.granted ||
@@ -36,10 +43,11 @@ export async function authorize() {
         { text: "Settings", onPress: () => void Linking.openSettings() },
       ],
     );
-  } catch {
+  } catch (error) {
+    console.warn("Reminder setup failed", error);
     Alert.alert(
       "Notifications unavailable",
-      "Check permissions on your device.",
+      "Could not set up room reminders. Check your notification settings.",
     );
   }
   return false;
@@ -53,11 +61,7 @@ export async function sendTestNotification(): Promise<"sent" | "unsupported" | "
       body: "Notifications are working on this device.",
       data: { page: "Plan" },
     },
-    trigger: {
-      type: N.SchedulableTriggerInputTypes.DATE,
-      date: new Date(Date.now() + 1000),
-      channelId: channel,
-    },
+    trigger: channel ? { channelId: channel } : null,
   });
   return "sent";
 }
@@ -66,6 +70,7 @@ async function sync(p: Prefs) {
   const queued = await N.getAllScheduledNotificationsAsync();
   const desired = reminders(p, Date.now(), Platform.OS === "ios" ? 60 : 128);
   const enabled = desired.length && (await N.getPermissionsAsync()).granted;
+  if (enabled) await prepareChannel();
   const jobs = new Map(
     (enabled ? desired : []).map((item) => ["aero-" + item.time, item]),
   );
@@ -87,7 +92,7 @@ async function sync(p: Prefs) {
       trigger: {
         type: N.SchedulableTriggerInputTypes.DATE,
         date: new Date(item.time),
-        channelId: channel,
+        ...(channel ? { channelId: channel } : {}),
       },
     });
   }
