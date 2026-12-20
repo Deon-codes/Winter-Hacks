@@ -281,7 +281,7 @@ function Plot({ p, detail }: { p: Plan; detail: (k: number) => void }) {
               borderRadius: 3,
             }}
           />
-          <T size={10}>AeroGuard plan</T>
+          <T size={10}>Fresco plan</T>
         </View>
         {baseline && (
           <View style={{ ...row, gap: 4 }}>
@@ -338,9 +338,9 @@ export function ImpactOverview({
       <View style={{ paddingHorizontal: 5, gap: 6 }}>
         <View style={split}>
           <View style={{ ...row, gap: 3 }}>
-            <I name="cloud" color={blue} size={24} />
+            <Image source={require("./fresco-logo.png")} resizeMode="contain" style={{ width: 60, height: 30 }} />
             <T size={18} color={blue}>
-              AeroGuard
+              Fresco
             </T>
           </View>
           <View style={row}>

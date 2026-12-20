@@ -36,6 +36,7 @@ export interface ApiConstructProps {
     feedbackFunction: lambda.IFunction;
     parseRoomFunction: lambda.IFunction;
     forecastFunction: lambda.IFunction;
+    plannerFunction: lambda.IFunction;
 }
 export declare class ApiConstruct extends Construct {
     readonly httpApi: apigwv2.HttpApi;

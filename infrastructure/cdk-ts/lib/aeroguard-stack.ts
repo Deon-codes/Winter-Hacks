@@ -72,6 +72,7 @@ export class AeroGuardStack extends cdk.Stack {
       feedbackFunction: lambdas.feedbackFunction,
       parseRoomFunction: lambdas.parseRoomFunction,
       forecastFunction: lambdas.forecastFunction,
+      plannerFunction: planner.function,
     });
 
     // --- EventBridge Scheduler ---

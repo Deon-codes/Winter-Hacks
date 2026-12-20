@@ -40,6 +40,7 @@ export interface ApiConstructProps {
   feedbackFunction: lambda.IFunction;
   parseRoomFunction: lambda.IFunction;
   forecastFunction: lambda.IFunction;
+  plannerFunction: lambda.IFunction;
 }
 
 export class ApiConstruct extends Construct {
@@ -86,6 +87,10 @@ export class ApiConstruct extends Construct {
       'ForecastIntegration',
       props.forecastFunction,
     );
+    const scientificIntegration = new apigwv2_integrations.HttpLambdaIntegration(
+      'ScientificEngineIntegration',
+      props.plannerFunction,
+    );
 
     // --- Routes ---
     // POST /rooms
@@ -128,6 +133,33 @@ export class ApiConstruct extends Construct {
       path: '/forecast',
       methods: [apigwv2.HttpMethod.GET],
       integration: forecastIntegration,
+    });
+
+    // Mobile app contract: these invoke the packaged scientific engine directly.
+    this.httpApi.addRoutes({
+      path: '/plan',
+      methods: [apigwv2.HttpMethod.POST],
+      integration: scientificIntegration,
+    });
+    this.httpApi.addRoutes({
+      path: '/simulate',
+      methods: [apigwv2.HttpMethod.POST],
+      integration: scientificIntegration,
+    });
+    this.httpApi.addRoutes({
+      path: '/validate',
+      methods: [apigwv2.HttpMethod.POST],
+      integration: scientificIntegration,
+    });
+    this.httpApi.addRoutes({
+      path: '/chat',
+      methods: [apigwv2.HttpMethod.POST],
+      integration: scientificIntegration,
+    });
+    this.httpApi.addRoutes({
+      path: '/chat/context',
+      methods: [apigwv2.HttpMethod.POST],
+      integration: scientificIntegration,
     });
   }
 }

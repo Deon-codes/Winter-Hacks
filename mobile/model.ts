@@ -380,14 +380,51 @@ export function simulation(d: Draft, forecast: Weather, delay: number) {
   };
 }
 type Request = ReturnType<typeof request>;
+export type ChatTurn = { role: "user" | "assistant"; content: string };
+export type ChatRequest = {
+  message: string;
+  room: ReturnType<typeof room>;
+  forecast: Weather;
+  plan: Plan;
+  preferences: {
+    planning_mode: "current_equipment" | "no_purchase" | "affordable_alternatives";
+    owns_purifier: boolean | null;
+    has_table_fan: boolean | null;
+    has_exhaust_fan: boolean | null;
+    willing_to_purchase: boolean | null;
+    budget: number | null;
+    currency: string;
+    prefer_no_cost: boolean;
+  };
+  history: ChatTurn[];
+  previous_topic?: string;
+  reference_time: string;
+  demo_weather: boolean;
+  stale: boolean;
+  include_solutions: boolean;
+};
+export type ChatResponse = {
+  answer: string;
+  topic: string;
+  source: "deterministic_contextual" | "llm_provider";
+  provider: string | null;
+  fallback_reason: string | null;
+  references: { title: string; url: string; note?: string }[];
+  disclaimer: string;
+  suggested_questions: string[];
+  context_summary: Record<string, unknown>;
+  context: Record<string, unknown>;
+  meta: Record<string, unknown>;
+};
 type Routes = {
   plan: [Request, Plan];
+  chat: [ChatRequest, ChatResponse];
   simulate: [
     Omit<Request, "recommendation"> & {
       actions: Action[];
       horizon_hours: number;
     },
-    { metrics: Metrics; comfort_violation_hours: number },
+    Simulation,
   ];
   validate: [
     { suite: "analytical" },
@@ -397,6 +434,24 @@ type Routes = {
       summary: Record<string, unknown>;
     },
   ];
+};
+export type Simulation = {
+  generated_at: string;
+  horizon_h: number;
+  timestep_minutes: number;
+  timestamps: string[];
+  co2_ppm: number[];
+  pm25_ugm3: number[];
+  temp_air_c: number[];
+  temp_mass_c: number[];
+  temp_operative_c: number[];
+  window_state: string[];
+  purifier_on: boolean[];
+  heater_power_w: number[];
+  heater_setpoint_c: number[];
+  occupancy: number[];
+  metrics: Metrics;
+  comfort_violation_hours: number;
 };
 function metrics(m: Metrics) {
   return (
@@ -462,8 +517,19 @@ export async function post<K extends keyof Routes>(
   const valid =
     path === "plan"
       ? validPlan(data)
+      : path === "chat"
+        ? typeof data?.answer === "string" && data.answer.length > 0 &&
+          typeof data.topic === "string" &&
+          ["deterministic_contextual", "llm_provider"].includes(data.source) &&
+          (data.provider === null || typeof data.provider === "string") &&
+          Array.isArray(data.references) && Array.isArray(data.suggested_questions) &&
+          typeof data.disclaimer === "string" && !!data.context && typeof data.context === "object"
       : path === "simulate"
-        ? data?.horizon_h === 24 &&
+        ? data?.horizon_h === 24 && data.timestep_minutes === 15 &&
+          date(data.generated_at) && Array.isArray(data.timestamps) && data.timestamps.length === 97 &&
+          [data.co2_ppm, data.pm25_ugm3, data.temp_air_c, data.temp_mass_c, data.temp_operative_c].every((a) => Array.isArray(a) && a.length === 97) &&
+          [data.window_state, data.purifier_on, data.heater_power_w, data.heater_setpoint_c, data.occupancy].every((a) => Array.isArray(a) && a.length === 96) &&
+          data.timestamps.every(date) && data.co2_ppm.every((v: number) => finite(v) && v >= 250 && v <= 10000) && data.pm25_ugm3.every((v: number) => finite(v) && v >= 0 && v <= 2000) && data.temp_air_c.every((v: number) => finite(v) && v >= -60 && v <= 60) &&
           metrics(data.metrics) &&
           finite(data.comfort_violation_hours) &&
           data.comfort_violation_hours >= 0 &&

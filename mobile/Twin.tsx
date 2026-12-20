@@ -6,7 +6,7 @@ import { useIsFocused } from "expo-router";
 import { Part } from "./bedroom";
 import { renderer, Scene } from "./roomRenderer";
 import { useApp } from "./state";
-import { interval, Action, post, room, Metrics, keys } from "./model";
+import { interval, Action, post, room, Metrics, Simulation, keys } from "./model";
 import { useQuiet } from "./forecastMotion";
 import { clock, names, units } from "./forecast";
 import {
@@ -165,10 +165,17 @@ export function Twin() {
       {},
     ),
     [w, width] = useState(1),
-    [result, show] = useState<Metrics>(),
+    [result, show] = useState<Simulation>(),
     [error, fail] = useState(""),
     [busy, wait] = useState(false);
   const seq = useRef(0);
+  useEffect(() => {
+    reset();
+    edit({});
+    seek(0);
+    modeTo("Room");
+    lamp(undefined);
+  }, [d.name, forecast?.start, p?.generated_at]);
   if (!p || !forecast) return null;
   const at = time + index * interval,
     h = new Date(at).getHours() + new Date(at).getMinutes() / 60,
@@ -224,7 +231,7 @@ export function Twin() {
         horizon_hours: 24,
         timestep_minutes: 15,
       });
-      if (id === seq.current) show(res.metrics);
+      if (id === seq.current) show(res);
     } catch {
       if (id === seq.current) fail("Simulation unavailable. Try again.");
     } finally {
@@ -235,7 +242,7 @@ export function Twin() {
     "Window",
     ...(heater ? ["Heater" as const] : []),
     ...(purifier ? ["Purifier" as const] : []),
-    "Bed",
+    ...(/living|lounge/i.test(d.name) ? ["Sofa" as const] : ["Bed" as const]),
     "Lamp",
     "Plant",
   ];
@@ -244,12 +251,14 @@ export function Twin() {
       <Pick list={["Room", "Air", "Warmth"]} value={mode} on={modeTo} />
       {focused && (
         <Stage
+          key={`${d.name}:${heater}:${purifier}`}
           choose={choose}
           heater={heater}
           purifier={purifier}
           settings={{
             mode,
             quiet,
+            living: /living|lounge/i.test(d.name),
             sun,
             light: light ?? sun < 0.42,
             open: win === "wide" ? 1 : win === "cracked" ? 0.25 : 0,
@@ -259,8 +268,11 @@ export function Twin() {
         />
       )}
       <T size={12} soft>
-        Drag to orbit · Pinch to zoom · Tap objects
-        {mode === "Room" ? "" : " · Illustrative effects"}
+        {mode === "Air"
+          ? "Illustrative airflow paths · room-level backend predictions"
+          : mode === "Warmth"
+            ? "Illustrative heat effects · room-level backend predictions"
+            : "Drag to orbit · Pinch to zoom · Tap objects"}
       </T>
       <View style={{ ...row, justifyContent: "space-between" }}>
         <T size={14}>{clock(time)}</T>
@@ -322,10 +334,10 @@ export function Twin() {
             on={() => router.push("/Impact?metric=" + i)}
           >
             <T color={i ? ink : paper} size={13}>
-              {names[i]} ↗
+            {names[i]} ↗
             </T>
             <T color={i ? ink : paper} size={21}>
-              {p.predicted[k].p50[index].toFixed(i ? 1 : 0)}
+              {(result ? (i === 0 ? result.co2_ppm : i === 1 ? result.pm25_ugm3 : result.temp_operative_c)[index] : p.predicted[k].p50[index]).toFixed(i ? 1 : 0)}
             </T>
             <T color={i ? ink : paper} size={12}>
               {units[i]}
@@ -416,6 +428,8 @@ export function Twin() {
           <Tap on={() => router.push("/Plan?night=1")}>
             <T color={blue}>See tonight’s sleep outlook ↗</T>
           </Tap>
+        ) : part === "Sofa" ? (
+          <T soft>Living room seating · no appliance controls.</T>
         ) : (
           <T soft>
             Indoor greenery is decorative. No filtration credit is included.
@@ -436,12 +450,17 @@ export function Twin() {
             {!!error && <T>{error}</T>}
             {result && !stale && (
               <T>
-                Scenario · 24h totals {result.energy_kwh.toFixed(2)} kWh ·{" "}
-                {result.hours_co2_above_1000} h over 1,000 ppm ·{" "}
-                {result.min_temp_c.toFixed(1)} °C min
+                Scenario · 24h totals {result.metrics.energy_kwh.toFixed(2)} kWh ·{" "}
+                {result.metrics.hours_co2_above_1000} h over 1,000 ppm ·{" "}
+                {result.metrics.min_temp_c.toFixed(1)} °C min
               </T>
             )}
           </>
+        )}
+        {result && (
+          <T size={13} color={blue}>
+            Simulated scenario · {result.metrics.energy_kwh.toFixed(2)} kWh · {result.metrics.cost.toFixed(2)} estimated cost · {result.metrics.hours_co2_above_1000.toFixed(1)} h above 1,000 ppm · minimum {result.metrics.min_temp_c.toFixed(1)} °C
+          </T>
         )}
       </Card>
     </View>

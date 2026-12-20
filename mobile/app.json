@@ -1,22 +1,23 @@
 {
   "expo": {
-    "name": "AeroGuard",
+    "name": "Fresco",
     "slug": "aeroguard",
     "scheme": "aeroguard",
+    "icon": "./fresco-app-icon.png",
     "plugins": [
       "expo-router",
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "Allow AeroGuard to hear your question when you tap the microphone.",
-          "speechRecognitionPermission": "Allow AeroGuard to turn spoken questions into editable text."
+          "microphonePermission": "Allow Fresco to hear your question when you tap the microphone.",
+          "speechRecognitionPermission": "Allow Fresco to turn spoken questions into editable text."
         }
       ],
       "expo-notifications",
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow AeroGuard to use your location to fill the room coordinates."
+          "locationWhenInUsePermission": "Allow Fresco to use your location to fill the room coordinates."
         }
       ]
     ],

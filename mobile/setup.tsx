@@ -41,7 +41,7 @@ export function Welcome() {
   return (
     <>
       <View style={{ ...row, justifyContent: "space-between" }}>
-        <T size={22}>AeroGuard</T>
+        <T size={22}>Fresco</T>
         <Tap on={() => router.replace("/Account")}>
           <T>Skip ↗</T>
         </Tap>
@@ -173,7 +173,11 @@ export function Setup({
             ...defaults,
             lat: d?.lat ?? "",
             lon: d?.lon ?? "",
-            name: d ? "Room " + (user.rooms.length + 1) : defaults.name,
+            name: d
+              ? user.rooms.length === 1 && /bed|sleep/i.test(d.name)
+                ? "Living Room"
+                : "Room " + (user.rooms.length + 1)
+              : defaults.name,
           },
     ),
     [i, step] = useState(0),

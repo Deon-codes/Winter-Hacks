@@ -3,6 +3,7 @@ import {
   BoxGeometry,
   SphereGeometry,
   CylinderGeometry,
+  ConeGeometry,
   BufferGeometry,
   Vector3,
   Matrix4,
@@ -11,10 +12,11 @@ import {
   Euler,
   Color,
 } from "three";
-export type Part = "Window" | "Bed" | "Heater" | "Purifier" | "Lamp" | "Plant";
+export type Part = "Window" | "Bed" | "Sofa" | "Heater" | "Purifier" | "Lamp" | "Plant";
 export const anchors: Record<Part, number[]> = {
   Window: [-2.86, 2, 0.48],
   Bed: [0.2, 0.8, -0.53],
+  Sofa: [0.05, 0.8, 0.32],
   Heater: [-2.61, 0.5, 0.47],
   Purifier: [2.08, 0.68, 1.58],
   Lamp: [2.1, 1.26, -1.93],
@@ -28,11 +30,11 @@ const white = 0xfff8ea,
   gold = 0xffbe58;
 // Packed XYZ, normal and sRGB. Batch static clay surfaces once per room.
 let cached:
-  { heater: boolean; purifier: boolean; data: Float32Array[] } | undefined;
-export function bedroom(heater: boolean, purifier: boolean) {
-  if (cached && cached.heater === heater && cached.purifier === purifier)
+  { heater: boolean; purifier: boolean; living: boolean; data: Float32Array[] } | undefined;
+export function bedroom(heater: boolean, purifier: boolean, living = false) {
+  if (cached && cached.heater === heater && cached.purifier === purifier && cached.living === living)
     return cached.data;
-  const batches: number[][] = Array.from({ length: 4 }, () => []);
+  const batches: number[][] = Array.from({ length: 5 }, () => []);
   let layer = 0;
   const ball = new SphereGeometry(0.5, 14, 10),
     tube = new CylinderGeometry(0.5, 0.5, 1, 24),
@@ -172,6 +174,21 @@ export function bedroom(heater: boolean, purifier: boolean) {
       0.02,
       0.08,
     );
+  if (living) {
+    // Living room: rounded sofa, low coffee table and a wall-mounted TV console.
+    box(0x554397, 0.05, 0.315, 0.32, 3.35, 0.48, 1.05, 0.18);
+    box(0x8575df, 0.05, 0.85, 0.88, 3.48, 0.92, 0.34, 0.16);
+    for (const x of [-1.12, 0, 1.12]) box(0xafa1fb, x, 0.8, 0.65, 1.02, 0.48, 0.15, 0.1);
+    for (const x of [-1.22, 1.32]) box(0x7566c7, x, 0.65, 0.28, 0.22, 0.72, 1.12, 0.1);
+    for (const x of [-1.18, 1.28]) for (const z of [-0.02, 0.68]) cyl(wood, x, 0.205, z, 0.075, 0.26, 0.075);
+    cyl(0xe39a81, 0.05, 0.16, -0.62, 1.35, 0.12, 0.95);
+    for (const x of [-0.9, 1]) for (const z of [-1.18, -0.06]) cyl(wood, x, 0.325, z, 0.055, 0.5, 0.055);
+    box(0x9b694f, 0.05, 0.54, -0.62, 2.08, 0.13, 1.3, 0.09);
+    box(0x332746, 0, 2.16, -2.54, 2.5, 1.45, 0.12, 0.1);
+    box(0x5154d8, 0, 2.16, -2.46, 2.32, 1.27, 0.025, 0.07);
+    box(wood, 0, 0.43, -2.39, 3, 0.72, 0.35, 0.08);
+    box(white, 0, 0.79, -2.19, 3.1, 0.08, 0.62, 0.06);
+  } else {
   // Upholstered bed, tufted headboard, pillows and draped quilt
   for (const x of [-0.87, 1.19])
     for (const z of [-2, 1.03]) cyl(wood, x, 0.24, z, 0.19, 0.42, 0.19);
@@ -243,6 +260,7 @@ export function bedroom(heater: boolean, purifier: boolean) {
   cyl(gold, 2.1, 1.12, -1.95, 0.07, 0.58, 0.07);
   sphere(0xffd381, 2.1, 1.44, -1.95, 0.74, 0.53, 0.74);
   cyl(0xffecaf, 2.1, 1.39, -1.95, 0.73, 0.14, 0.73);
+  }
   function plant(x: number, y: number, z: number, s: number) {
     cyl(0xc66954, x, y + 0.22 * s, z, 0.54 * s, 0.44 * s, 0.54 * s);
     cyl(0xffaa88, x, y + 0.41 * s, z, 0.62 * s, 0.11 * s, 0.62 * s);
@@ -332,9 +350,13 @@ export function bedroom(heater: boolean, purifier: boolean) {
     layer = id;
     sphere(0xa1ffff, 0, 0, 0, 0.065, 0.065, 0.065);
   }
+  layer = 4;
+  cyl(0x9cecff, 0.31, 0, 0, 0.06, 0.62, 0.06, 0, 0, -Math.PI / 2);
+  add(new ConeGeometry(0.18, 0.36, 10), 0x9cecff, 0.77, 0, 0, 1, 1, 1, 0, -Math.PI / 2);
   cached = {
     heater,
     purifier,
+    living,
     data: batches.map((data) => new Float32Array(data)),
   };
   return cached.data;

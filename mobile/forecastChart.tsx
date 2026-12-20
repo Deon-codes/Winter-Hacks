@@ -40,12 +40,15 @@ const Trace = memo(function Trace({
   w,
   start,
   end,
+  comparison,
 }: {
   g: Geometry;
   w: number;
   start: number;
   end: number;
+  comparison?: number[];
 }) {
+  const compareLine = comparison?.map((v, i) => (i ? "L" : "M") + g.x(i) + " " + g.y(v)).join("") ?? "";
   const hatch = Array.from(
     { length: Math.ceil((w + bottom) / 6) },
     (_, i) =>
@@ -129,6 +132,9 @@ const Trace = memo(function Trace({
         strokeLinejoin="round"
         strokeLinecap="round"
       />
+      {!!compareLine && (
+        <Path d={compareLine} stroke={ink} strokeWidth={2} strokeDasharray="5 4" fill="none" />
+      )}
       {(w < 290 ? [0, 8, 16, 24] : [0, 6, 12, 18, 24]).map((h) => (
         <Label
           key={h}
@@ -154,6 +160,7 @@ export function Chart({
   select,
   quiet,
   unit,
+  comparison,
 }: {
   p: Plan;
   k: keyof Plan["predicted"];
@@ -163,6 +170,7 @@ export function Chart({
   select: (v: number) => void;
   quiet: boolean;
   unit: string;
+  comparison?: number[];
 }) {
   const [w, width] = useState(0),
     last = useRef(0),
@@ -233,7 +241,7 @@ export function Chart({
         >
           <View pointerEvents="none">
             <Rise change={k} quiet={quiet}>
-              <Trace g={g} w={w} start={start} end={end} />
+              <Trace g={g} w={w} start={start} end={end} comparison={comparison} />
             </Rise>
             <Svg style={{ position: "absolute" }} width={w} height={226}>
               <Line

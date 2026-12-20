@@ -36,11 +36,7 @@ export function reminders(p: Prefs, now: number, cap: number) {
   }
   if (p.enabled) {
     const step = 900000;
-    for (
-      let t = (Math.floor(now / step) + 1) * step;
-      t <= now + 86400000 && items.size < cap;
-      t += step
-    ) {
+    for (let t = (Math.floor(now / step) + 1) * step; t <= now + 86400000; t += step) {
       if (
         !muted(t, p) &&
         ![...items.keys()].some((at) => Math.abs(at - t) < 60000)
@@ -48,9 +44,12 @@ export function reminders(p: Prefs, now: number, cap: number) {
         items.set(t, []);
     }
   }
-  return [...items.entries()]
+  const entries = [...items.entries()],
+    explicit = entries.filter(([, labels]) => labels.length),
+    routine = entries.filter(([, labels]) => !labels.length),
+    selected = [...explicit.slice(0, cap), ...routine.slice(0, Math.max(0, cap - explicit.length))];
+  return selected
     .sort(([a], [b]) => a - b)
-    .slice(0, cap)
     .map(([time, labels]) => ({
       time,
       body:

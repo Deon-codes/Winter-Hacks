@@ -1,28 +1,57 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { View, ActivityIndicator } from "react-native";
 import { T, B, Card, Pick, lilac, Aero } from "./ui";
 import { Summary, fmt } from "./dashboard";
-import { post, simulation, Metrics } from "./model";
+import { Chart } from "./forecastChart";
+import { post, simulation, Simulation, Plan } from "./model";
 import { useApp } from "./state";
+import { useQuiet } from "./forecastMotion";
 export function Simulator() {
-  const { d, forecast } = useApp(),
+  const { d, forecast, plan, stale } = useApp(),
+    quiet = useQuiet(),
     [delay, set] = useState("15 min"),
     [loading, busy] = useState(false),
     [error, fail] = useState(""),
-    [result, show] = useState<{
-      metrics: Metrics;
-      comfort_violation_hours: number;
-    }>();
+    [result, show] = useState<{ before: Simulation; after: Simulation }>(),
+    request = useRef<AbortController | undefined>(undefined);
+  const graphPlan: Plan | undefined = result && plan
+    ? {
+        ...plan,
+        actions: [],
+        predicted: {
+          co2_ppm: { p10: result.after.co2_ppm, p50: result.after.co2_ppm, p90: result.after.co2_ppm },
+          pm25_ugm3: { p10: result.after.pm25_ugm3, p50: result.after.pm25_ugm3, p90: result.after.pm25_ugm3 },
+          temp_c: { p10: result.after.temp_operative_c, p50: result.after.temp_operative_c, p90: result.after.temp_operative_c },
+        },
+      }
+    : undefined;
+  useEffect(() => {
+    request.current?.abort();
+    busy(false);
+    fail("");
+    show(undefined);
+    return () => request.current?.abort();
+  }, [d.name, forecast?.start]);
   async function run() {
+    if (loading || stale || !forecast) return;
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
     busy(true);
     fail("");
     show(undefined);
     try {
-      show(await post("simulate", simulation(d, forecast!, parseInt(delay))));
-    } catch {
-      fail("Simulation unavailable. Check your connection and retry.");
+      const scenario = simulation(d, forecast, parseInt(delay));
+      const [before, after] = await Promise.all([
+        post("simulate", { ...scenario, actions: [] }, controller.signal),
+        post("simulate", scenario, controller.signal),
+      ]);
+      if (request.current === controller) show({ before, after });
+    } catch (e) {
+      if (!controller.signal.aborted && request.current === controller)
+        fail(e instanceof Error ? e.message : "Simulation request failed.");
     } finally {
-      busy(false);
+      if (request.current === controller) busy(false);
     }
   }
   return (
@@ -37,6 +66,8 @@ export function Simulator() {
       </Card>
       {loading ? (
         <ActivityIndicator />
+      ) : stale ? (
+        <T>Refresh the forecast before running this simulation.</T>
       ) : (
         <>
           <Pick
@@ -53,9 +84,20 @@ export function Simulator() {
       {!!error && <T>{error}</T>}
       {result && (
         <Card>
-          <T>24-hour estimate</T>
-          <Summary m={result.metrics} />
-          <T>Outside comfort · {fmt(result.comfort_violation_hours)} h</T>
+          <T>Backend estimates · baseline → window open</T>
+          <T>Baseline</T>
+          <Summary m={result.before.metrics} />
+          <T>Window scenario</T>
+          <Summary m={result.after.metrics} />
+          <T>Outside comfort · {fmt(result.before.comfort_violation_hours)} → {fmt(result.after.comfort_violation_hours)} h</T>
+          {graphPlan && forecast && (
+            <>
+              <T>24-hour curves · solid window scenario, dashed baseline</T>
+              <Chart p={graphPlan} k="co2_ppm" start={Date.parse(forecast.start)} reference={1000} index={0} select={() => {}} quiet={quiet} unit="ppm" comparison={result.before.co2_ppm} />
+              <Chart p={graphPlan} k="pm25_ugm3" start={Date.parse(forecast.start)} reference={15} index={0} select={() => {}} quiet={quiet} unit="µg/m³" comparison={result.before.pm25_ugm3} />
+              <Chart p={graphPlan} k="temp_c" start={Date.parse(forecast.start)} reference={+d.floor} index={0} select={() => {}} quiet={quiet} unit="°C" comparison={result.before.temp_operative_c} />
+            </>
+          )}
         </Card>
       )}
     </>

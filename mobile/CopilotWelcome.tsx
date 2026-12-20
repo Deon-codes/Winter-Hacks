@@ -252,10 +252,8 @@ export function WelcomeAero({
           }}
         >
           <View style={{ ...row, flex: 1, gap: 5 * s }}>
-            <I name="cloud" size={26 * s} color={blue} />
-            <T size={18 * s} color={blue}>
-              AeroGuard
-            </T>
+            <Image source={require("./fresco-logo.png")} resizeMode="contain" style={{ width: 62 * s, height: 34 * s }} />
+            <T size={20 * s} color={blue}>Fresco</T>
           </View>
           {(["bell", "user"] as const).map((name, i) => (
             <Pressable

@@ -12,6 +12,7 @@ export type Scene = {
   heat: number;
   mode: string;
   quiet: boolean;
+  living: boolean;
 };
 const vertex = `attribute vec3 p,n,c;
 uniform mat4 vp,world;
@@ -19,7 +20,7 @@ varying vec3 P,N,C;
 void main(){P=(world*vec4(p,1.)).xyz; N=mat3(world)*n; C=c;gl_Position=vp*vec4(P,1.);}`;
 const fragment = `precision highp float;
 varying vec3 P,N,C;
-uniform float sun,heat,lamp,pulse,particle,fan;
+uniform float sun,heat,lamp,pulse,particle,fan,living;
 float blob(vec2 v){return exp(-dot(v,v));}
 void main(){
 vec3 n=normalize(N);
@@ -35,6 +36,7 @@ ao-=.36*blob((P.xz-vec2(.19,-.46))/vec2(1.55,2.1));
 ao-=.32*blob((P.xz-vec2(2.1,-1.95))/.62);
 ao-=.3*blob((P.xz-vec2(-2.,-2.))/.73);
 ao-=.29*fan*blob((P.xz-vec2(2.08,1.58))/.53);}
+if(P.y<.13&&living>.5){ao-=.34*blob((P.xz-vec2(.05,.32))/vec2(1.78,.66));ao-=.24*blob((P.xz-vec2(.05,-.62))/vec2(1.1,.72));}
 if(P.z< -2.46){ao-=.23*blob((P.xy-vec2(-1.68,2.28))/vec2(.83,.22));ao-=.23*blob((P.xy-vec2(1.77,2.56))/vec2(.63,.64));}
 if(P.z< -2.46)ao-=.22*blob((P.xy-vec2(.24,1.))/vec2(1.6,1.13));
 col*=clamp(ao,.38,1.);
@@ -42,7 +44,7 @@ vec3 l=vec3(2.1,1.44,-1.95)-P;
 col+=lamp*vec3(.57,.32,.09)*(.32+.68*max(0.,dot(n,normalize(l))))/(.65+dot(l,l));
 col+=heat*vec3(.56,.22,.04)*blob((P.xz-vec2(-2.55,.45))/vec2(.98,1.1))*exp(-abs(P.y-.6))*(.86+.14*pulse);
 if(P.x< -2.68&&P.x> -2.81)col+=vec3(.14,.17,.2)*sun*blob((P.yz-vec2(2.2,.48))/1.6);
-if(particle>.5)col=particle>1.5?vec3(1.,.64,.25):vec3(.5,1.,1.);
+if(particle>.5)col=particle>2.5?vec3(.76,.66,1.):particle>1.5?vec3(1.,.61,.28):vec3(.35,.91,1.);
 gl_FragColor=vec4(col,1.);}`;
 export function renderer(
   gl: ExpoWebGLRenderingContext,
@@ -69,12 +71,12 @@ export function renderer(
   gl.useProgram(program);
   gl.enable(gl.DEPTH_TEST);
   const uniforms = Object.fromEntries(
-    ["vp", "world", "sun", "heat", "lamp", "pulse", "particle", "fan"].map(
+    ["vp", "world", "sun", "heat", "lamp", "pulse", "particle", "fan", "living"].map(
       (k) => [k, gl.getUniformLocation(program, k)!],
     ),
   );
   const attrs = ["p", "n", "c"].map((k) => gl.getAttribLocation(program, k));
-  const mesh = bedroom(heater, purifier).map((data) => {
+  const mesh = bedroom(heater, purifier, s.living).map((data) => {
     const buffer = gl.createBuffer()!;
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
@@ -166,6 +168,7 @@ export function renderer(
     set("lamp", +s.light);
     set("pulse", Math.sin(seconds * 3));
     set("fan", +purifier);
+    set("living", +s.living);
     set("heat", s.heat * (s.mode === "Warmth" ? 1.85 : 0.75));
     set("particle", 0);
     world.identity();
@@ -178,21 +181,21 @@ export function renderer(
       world.makeTranslation(x, y, z);
       draw(3);
     }
+    function arrow(x: number, y: number, z: number, angle: number, color: number) {
+      set("particle", color);
+      world.makeTranslation(x, y, z).multiply(tmp.makeRotationY(angle));
+      world.scale(new Vector3(1.12, 1.12, 1.12));
+      draw(4);
+    }
     for (let j = 0; j < 14; j++) {
       const a = (seconds * 0.35 + j * 0.17) % 1,
         b = j * 2.4;
       set("particle", 1);
-      if (s.fan)
+      if (s.fan && s.mode !== "Air")
         mote(
           2.08 + 0.31 * Math.sin(b + a),
           1.24 + a * 1.4,
           1.58 + 0.32 * Math.cos(b),
-        );
-      if (s.mode === "Air" && opening > 0.03)
-        mote(
-          -2.55 + 4.8 * a,
-          1.92 + 0.44 * Math.sin(b + 6 * a),
-          0.54 + 0.86 * Math.cos(b),
         );
       if (s.mode === "Warmth" && s.heat > 0) {
         set("particle", 2);
@@ -201,6 +204,41 @@ export function renderer(
           1 + a * 1.8,
           0.5 + 0.8 * Math.sin(b),
         );
+      }
+    }
+    if (s.mode === "Air" && opening > 0.03) {
+      const speed = 0.12 + 0.16 * opening;
+      for (let j = 0; j < 6; j++) {
+        const a = (seconds * speed + j / 6) % 1,
+          q = a * Math.PI * 2,
+          x = -2.72 + 3.75 * a,
+          z = 0.4 + 0.34 * Math.sin(q),
+          dz = 0.34 * Math.PI * 2 * Math.cos(q);
+        arrow(x, 1.98 + 0.18 * Math.sin(q), z, -Math.atan2(dz, 3.75), 1);
+        for (const lag of [0.055, 0.105]) {
+          const trail = (a - lag + 1) % 1,
+            tq = trail * Math.PI * 2;
+          set("particle", 1);
+          mote(-2.72 + 3.75 * trail, 1.98 + 0.18 * Math.sin(tq), 0.4 + 0.34 * Math.sin(tq));
+        }
+        const out = (a + 0.08) % 1,
+          oq = out * Math.PI * 2,
+          ox = 1.12 - 3.78 * out,
+          oz = -0.42 + 0.3 * Math.sin(oq),
+          odz = 0.3 * Math.PI * 2 * Math.cos(oq);
+        arrow(ox, 2.28 + 0.14 * Math.sin(oq), oz, -Math.atan2(odz, -3.78), 2);
+        set("particle", 2);
+        mote(ox + 0.3, 2.28 + 0.14 * Math.sin(oq), oz);
+      }
+    }
+    if (s.mode === "Air" && purifier && s.fan) {
+      for (let j = 0; j < 8; j++) {
+        const q = seconds * (0.42 + 0.12 * opening) + j * Math.PI / 4,
+          x = 2.08 + 0.58 * Math.cos(q),
+          z = 1.58 + 0.58 * Math.sin(q),
+          dx = -0.58 * Math.sin(q),
+          dz = 0.58 * Math.cos(q);
+        arrow(x, 1.68 + 0.13 * Math.sin(2 * q), z, -Math.atan2(dz, dx), 3);
       }
     }
     gl.endFrameEXP();

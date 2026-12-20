@@ -219,8 +219,8 @@ function Content({ reset }: { reset: () => void }) {
           <Journey />
           <B
             bg={paper}
-            title="Improve air without buying anything"
-            on={() => go("Affordable")}
+            title="What-if simulator"
+            on={() => go("Simulator")}
           />
         </>
       );
@@ -382,7 +382,7 @@ export default function Page() {
                 </Tap>
               )}
               {!!warning && <T>{warning}</T>}
-              {show && !impact && (
+              {show && !impact && page !== "Plan" && (
                 <View style={{ ...row, justifyContent: "space-between" }}>
                   <View style={{ flex: 1 }}>
                     <T size={13} color={blue}>

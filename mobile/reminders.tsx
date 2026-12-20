@@ -28,7 +28,7 @@ export async function authorize() {
       return true;
     Alert.alert(
       "Notifications are off",
-      "Allow AeroGuard notifications in your device settings.",
+      "Allow Fresco notifications in your device settings.",
       [
         { text: "Cancel" },
         { text: "Settings", onPress: () => void Linking.openSettings() },
@@ -41,6 +41,19 @@ export async function authorize() {
     );
   }
   return false;
+}
+export async function sendTestNotification(): Promise<"sent" | "unsupported" | "denied"> {
+  if (Platform.OS === "web") return "unsupported";
+  if (!(await authorize())) return "denied";
+  await N.scheduleNotificationAsync({
+    content: {
+      title: "Fresco notification test",
+      body: "Notifications are working on this device.",
+      data: { page: "Plan" },
+    },
+    trigger: null,
+  });
+  return "sent";
 }
 let queue = Promise.resolve();
 async function sync(p: Prefs) {
@@ -61,7 +74,7 @@ async function sync(p: Prefs) {
     await N.scheduleNotificationAsync({
       identifier,
       content: {
-        title: "AeroGuard · My Plan",
+        title: "Fresco · My Plan",
         body: item.body,
         data: { page: "Plan" },
       },

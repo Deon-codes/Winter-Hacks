@@ -1,6 +1,6 @@
 import { WelcomeAero } from "./CopilotWelcome";
-import { nightRange } from "./schedule";
 import React, { useEffect, useRef, useState } from "react";
+import Storage from "@react-native-async-storage/async-storage";
 import {
   Animated,
   Image,
@@ -15,13 +15,11 @@ import {
 import Svg, { Path } from "react-native-svg";
 import { requireOptionalNativeModule } from "expo";
 import * as Speech from "expo-speech";
-import { createAssistant, Reply } from "./aeroAssistant";
 import { useApp } from "./state";
-import { post, request } from "./model";
+import { post, room } from "./model";
 import { T, I, Aero, Tap, edge, blue, ink, paper, lilac, row } from "./ui";
 import { Float, tick, useQuiet } from "./forecastMotion";
 
-const assistant = createAssistant({ post, request });
 const voice = requireOptionalNativeModule<
   typeof import("expo-speech-recognition").ExpoSpeechRecognitionModule
 >("ExpoSpeechRecognition");
@@ -40,7 +38,22 @@ const loading = [
   "Crunching a little air science…",
   "Aero’s on it!",
 ];
-type Message = { text: string; me?: boolean };
+type Message = { text: string; me?: boolean; topic?: string; source?: string };
+function stopVoice() {
+  if (Platform.OS === "web" && typeof window !== "undefined" && window.speechSynthesis)
+    window.speechSynthesis.cancel();
+  else void Speech.stop().catch(() => {});
+}
+function speakReply(text: string, fail: () => void) {
+  if (Platform.OS === "web" && typeof window !== "undefined" && window.speechSynthesis) {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.onerror = fail;
+    window.speechSynthesis.speak(utterance);
+  } else {
+    Speech.speak(text, { onError: fail });
+  }
+}
 function Typing({ quiet }: { quiet: boolean }) {
   const opacity = useRef(new Animated.Value(1)).current;
   const [i, next] = useState(0);
@@ -70,14 +83,15 @@ function Typing({ quiet }: { quiet: boolean }) {
   );
 }
 export function Copilot() {
-  const { d, user, demo } = useApp();
-  return <Conversation key={JSON.stringify([d, user.mode, demo])} open />;
+  const { d, user } = useApp();
+  const key = JSON.stringify([user.email || "guest", d.name]);
+  return <Conversation key={key} conversationKey={key} open />;
 }
-function Conversation({ open }: { open: boolean }) {
-  const { d, user, plan, forecast, demo, stale, error, refresh, time } =
+function Conversation({ open, conversationKey }: { open: boolean; conversationKey: string }) {
+  const { d, user, plan, forecast, demo, stale } =
     useApp();
-  const [chat, showChat] = useState(false);
   const [messages, write] = useState<Message[]>([]),
+    [historyReady, ready] = useState(false),
     [input, edit] = useState(""),
     [busy, wait] = useState(false),
     [spoken, speak] = useState(false),
@@ -87,10 +101,11 @@ function Conversation({ open }: { open: boolean }) {
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null),
     field = useRef<React.ComponentRef<typeof TextInput>>(null),
     pending = useRef<AbortController | null>(null),
-    topic = useRef<Reply["topic"] | undefined>(undefined),
+    topic = useRef<string | undefined>(undefined),
     speaking = useRef(false),
     recording = useRef(false);
   const quiet = useQuiet();
+  const storageKey = "aero.chat.v1." + conversationKey;
   const suggestions = [
     ...(plan?.actions.some((a) => a.type === "window")
       ? ["What if I open the window for 30 minutes?"]
@@ -101,30 +116,40 @@ function Conversation({ open }: { open: boolean }) {
     ),
   ];
   const unavailable = !plan || !forecast || stale;
-  const source = demo
-    ? "Demo · synthetic weather"
-    : (forecast?.metadata.source ?? "Forecast service");
-  const status = stale
-    ? "Stale plan"
-    : !plan
-      ? error
-        ? "Plan unavailable"
-        : "Loading plan…"
-      : plan.confidence.level + " plan confidence";
   useEffect(() => {
-    write([]);
-    topic.current = undefined;
-    retryWith("");
-    notify("");
-  }, [plan, stale]);
+    let active = true;
+    ready(false);
+    Storage.getItem(storageKey)
+      .then((raw) => {
+        let saved: Message[] = [];
+        try {
+          const value = raw ? JSON.parse(raw) : [];
+          if (Array.isArray(value))
+            saved = value.filter((m) => m && typeof m.text === "string" && (m.me === undefined || typeof m.me === "boolean")).slice(-40);
+        } catch { /* Ignore a corrupt conversation record. */ }
+        if (active) {
+          write(saved);
+          topic.current = [...saved].reverse().find((m) => !m.me && m.topic)?.topic;
+        }
+      })
+      .catch(() => { if (active) notify("Saved chat history could not be loaded."); })
+      .finally(() => { if (active) ready(true); });
+    return () => { active = false; };
+  }, [storageKey]);
+  useEffect(() => {
+    if (!historyReady) return;
+    Storage.setItem(storageKey, JSON.stringify(messages.slice(-40))).catch(() =>
+      notify("Chat history could not be saved on this device."),
+    );
+  }, [messages, historyReady, storageKey]);
   useEffect(() => {
     return () => {
       pending.current?.abort();
       pending.current = null;
       wait(false);
-      void Speech.stop().catch(() => {});
+      stopVoice();
     };
-  }, [open, plan, stale]);
+  }, [open]);
   useEffect(() => {
     if (!open || !voice) return;
     const subs = [
@@ -185,8 +210,7 @@ function Conversation({ open }: { open: boolean }) {
   }
   async function send(raw: string) {
     const q = raw.trim();
-    if (!q || pending.current || unavailable || listening) return;
-    showChat(true);
+    if (!q || pending.current || unavailable || listening || !historyReady) return;
     const controller = new AbortController();
     pending.current = controller;
     notify("");
@@ -196,38 +220,35 @@ function Conversation({ open }: { open: boolean }) {
     if (!quiet) tick();
     write((old) => [...old.slice(-38), { text: q, me: true }]);
     try {
-      const response = await assistant.answer(
-        q,
-        {
-          d,
-          plan,
-          forecast,
-          mode: user.mode,
-          stale,
-          demo,
-          afford: user.afford,
-          sleep: nightRange(
-            Date.now(),
-            user.preferences?.bedtime ?? "22:30",
-            d.wake,
-          ),
+      const a = user.afford;
+      const response = await post("chat", {
+        message: q,
+        room: room(d),
+        plan,
+        forecast,
+        preferences: {
+          planning_mode: a.noSpend || a.willing === false ? "no_purchase" : a.willing ? "affordable_alternatives" : "current_equipment",
+          owns_purifier: a.ownsPurifier,
+          has_table_fan: a.hasFan,
+          has_exhaust_fan: a.hasExhaust,
+          willing_to_purchase: a.willing,
+          budget: a.budget.trim() ? Number(a.budget) : null,
+          currency: a.currency,
+          prefer_no_cost: a.noSpend,
         },
-        topic.current,
-        controller.signal,
-      );
+        history: messages.slice(-12).map((m) => ({ role: m.me ? "user" as const : "assistant" as const, content: m.text.slice(0, 2000) })),
+        previous_topic: topic.current,
+        reference_time: new Date().toISOString(),
+        demo_weather: demo,
+        stale,
+        include_solutions: true,
+      }, controller.signal);
       if (controller.signal.aborted) return;
       topic.current = response.topic;
-      write((old) => [...old, { text: response.text }]);
+      write((old) => [...old, { text: response.answer, topic: response.topic, source: response.source === "llm_provider" ? response.provider ?? "AI provider" : "Fresco grounded response" }].slice(-40));
       if (speaking.current) {
-        void Speech.stop()
-          .then(() => {
-            if (!controller.signal.aborted && speaking.current)
-              Speech.speak(
-                (demo ? "Using synthetic weather. " : "") + response.text,
-                { onError: () => notify("Speech unavailable.") },
-              );
-          })
-          .catch(() => notify("Speech unavailable."));
+        if (!controller.signal.aborted && speaking.current)
+          speakReply((demo ? "Using synthetic weather. " : "") + response.answer, () => notify("Speech unavailable."));
       }
     } catch {
       if (!controller.signal.aborted) {
@@ -248,9 +269,9 @@ function Conversation({ open }: { open: boolean }) {
     >
       <View style={styles.header}>
         <View style={styles.brand}>
-          <I name="cloud" size={38} color="#4F55E8" />
+          <Image source={require("./fresco-logo.png")} resizeMode="contain" style={{ width: 78, height: 40 }} />
           <T size={24} color="#4F55E8">
-            AeroGuard
+            Fresco
           </T>
         </View>
         <View style={styles.headerActions}>
@@ -260,7 +281,7 @@ function Conversation({ open }: { open: boolean }) {
             on={() => {
               speaking.current = !spoken;
               speak(!spoken);
-              if (spoken) void Speech.stop().catch(() => {});
+              if (spoken) stopVoice();
             }}
           >
             <I name="bell" size={24} />
@@ -349,6 +370,7 @@ function Conversation({ open }: { open: boolean }) {
                 <T soft={!m.me} color={m.me ? paper : ink} size={15}>
                   {m.text}
                 </T>
+                {!m.me && m.source && <T size={10} soft>{m.source}</T>}
               </View>
             ))}
             {busy && <Typing quiet={quiet} />}
@@ -376,10 +398,10 @@ function Conversation({ open }: { open: boolean }) {
             onSubmitEditing={() => send(input)}
             returnKeyType="send"
           />
-          <Pressable
+              <Pressable
             accessibilityLabel="Send question"
             accessibilityRole="button"
-            disabled={busy || unavailable || listening || !input.trim()}
+            disabled={busy || unavailable || listening || !historyReady || !input.trim()}
             style={[
               styles.send,
               (!input.trim() || busy || unavailable) && styles.sendDisabled,

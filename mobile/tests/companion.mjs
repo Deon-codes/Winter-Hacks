@@ -47,6 +47,32 @@ test("action reminders merge and stop when skipped or completed", () => {
     0,
   );
 });
+test("manual reminders obey quiet hours and the scheduled queue limit", () => {
+  const p = {
+    enabled: true,
+    quietStart: "22:00",
+    quietEnd: "07:00",
+    notes: {
+      quiet: {
+        state: "Remind",
+        at: new Date(2026, 11, 21, 6, 30).getTime(),
+        end: now + 3600000,
+        label: "Muted action",
+      },
+      awake: {
+        state: "Remind",
+        at: new Date(2026, 11, 21, 8, 0).getTime(),
+        end: now + 3600000,
+        label: "Window",
+      },
+    },
+  };
+  const jobs = reminders(p, now, 3);
+  assert.equal(jobs.length, 3);
+  assert.ok(jobs.every((j) => j.time > now && !muted(j.time, p)));
+  assert.ok(jobs.some((j) => j.body === "Window"));
+  assert.ok(!jobs.some((j) => j.body === "Muted action"));
+});
 test("night crosses midnight and clips to current time", () => {
   const [a, b] = nightRange(now, "22:30", "07:00");
   assert.equal((b - a) / 3600000, 8.5);

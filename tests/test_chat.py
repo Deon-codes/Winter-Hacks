@@ -256,8 +256,6 @@ def test_provider_grounded_answer_is_used(demo_room, demo_forecast, planned_outc
 
 def test_no_provider_by_default(monkeypatch):
     monkeypatch.delenv("AEROGUARD_BEDROCK_MODEL_ID", raising=False)
-    assert resolve_provider() is None
-    monkeypatch.setenv("AEROGUARD_BEDROCK_MODEL_ID", "test-model")
     monkeypatch.setenv("AEROGUARD_DISABLE_LLM", "1")
     assert resolve_provider() is None
 

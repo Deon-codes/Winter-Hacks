@@ -1,7 +1,7 @@
-import { View } from "react-native";
+import { Image, View } from "react-native";
 import { router } from "expo-router";
 import { useEffect } from "react";
-import { Aero, T, lilac } from "../ui";
+import { T, lilac } from "../ui";
 import { useApp } from "../state";
 export default function Splash() {
   const { ready, user } = useApp();
@@ -19,12 +19,7 @@ export default function Splash() {
   }, [ready, user]);
   return (
     <View style={{ backgroundColor: lilac, flex: 1, justifyContent: "center" }}>
-      <View style={{ height: 230 }}>
-        <Aero />
-      </View>
-      <T size={48} center>
-        AeroGuard
-      </T>
+      <Image source={require("../fresco-logo.png")} style={{ width: 320, height: 160, alignSelf: "center" }} resizeMode="contain" />
     </View>
   );
 }

@@ -35,7 +35,7 @@ import { Twin } from "./Twin";
 import { Forecast, clock } from "./forecast";
 import { Insights, Summary, title, fmt } from "./dashboard";
 import { Choice, actionId, muted, nightRange, validClock } from "./schedule";
-import { authorize } from "./reminders";
+import { authorize, sendTestNotification } from "./reminders";
 const split = { ...row, justifyContent: "space-between" as const };
 const sorted = (actions: Action[]) =>
   [...actions].sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
@@ -92,6 +92,30 @@ export function Preferences() {
           router.back();
         }}
       />
+      <B
+        title="Send test notification"
+        bg={paper}
+        on={async () => {
+          try {
+            const result = await sendTestNotification();
+            Alert.alert(
+              result === "sent"
+                ? "Test notification sent"
+                : result === "unsupported"
+                  ? "Use the installed app"
+                  : "Notifications are off",
+              result === "sent"
+                ? "You should see a Fresco notification now. Check device notification settings if it does not appear."
+                : result === "unsupported"
+                  ? "Local notifications need the iOS or Android app."
+                  : "Allow Fresco notifications in device settings, then try again.",
+            );
+          } catch {
+            Alert.alert("Test notification failed", "Check device notification settings and try again.");
+          }
+        }}
+      />
+      <T soft size={13}>This sends one immediate test and does not change your reminder schedule.</T>
       <T size={20}>Action reminders · {upcoming.length}</T>
       {upcoming.map((a, i) => (
         <T key={i} soft>
@@ -115,7 +139,7 @@ export function Preferences() {
     </>
   );
 }
-export function ActionControls({ a }: { a: Action }) {
+export function ActionControls({ a, compact = false }: { a: Action; compact?: boolean }) {
   const { user, d, stale, demo } = useApp(),
     { prefs, save } = usePrefs();
   const id = actionId(d.name, user.mode, a),
@@ -156,6 +180,19 @@ export function ActionControls({ a }: { a: Action }) {
     };
     save({ notes });
   }
+  if (compact)
+    return (
+      <Tap
+        on={() => record(note?.state === "Done" ? "Undo" : "Done")}
+        style={{ backgroundColor: paper, borderRadius: 24, alignSelf: "flex-start", paddingHorizontal: 13 }}
+        label={note?.state === "Done" ? "Undo completed action" : "Mark action done"}
+      >
+        <View style={row}>
+          <I name={note?.state === "Done" ? "check-circle" : "circle"} color={blue} />
+          <T size={14}>{note?.state === "Done" ? "Done · Undo" : "Done"}</T>
+        </View>
+      </Tap>
+    );
   return (
     <View style={{ gap: 5 }}>
       {note ? (
@@ -790,7 +827,7 @@ export function Journey() {
       refresh,
       stale,
     } = useApp(),
-    { night } = useLocalSearchParams();
+    { night, details } = useLocalSearchParams();
   const [selected, seek] = useState<number | null>(null),
     [expanded, open] = useState<Action>();
   if (!p || !f) return null;
@@ -808,12 +845,7 @@ export function Journey() {
   });
   const running = hero && active(hero, now);
   const look = selected === null ? now : time + selected * interval;
-  const hours = f.outdoor_pm25_ugm3,
-    from = Math.min(24, Math.max(0, Math.ceil((now - time) / hour))),
-    low = hours.indexOf(Math.min(...hours.slice(from)), from);
-  const vent = actions.find(
-    (a) => a.type === "window" && Date.parse(a.end) > now,
-  );
+  const hours = f.outdoor_pm25_ugm3;
   const warning = [
     ...(m.hours_co2_above_1000 > 0
       ? [
@@ -832,11 +864,6 @@ export function Journey() {
         ]
       : []),
   ];
-  const cards = [
-    ["zap", "Energy", fmt(m.energy_kwh), "kWh", peach],
-    ["wind", "PM2.5", fmt(m.mean_pm25_occupied), "µg/m³ occupied", mint],
-    ["thermometer", "Temp", fmt(m.min_temp_c) + "°C", "Minimum", mist],
-  ] as const;
   function entry(a: Action) {
     const start = Date.parse(a.start),
       end = Date.parse(a.end),
@@ -938,16 +965,27 @@ export function Journey() {
           <T size={12} color={blue}>
             YOUR PERSONAL AIR GUARDIAN
           </T>
-          <T size={27}>Your day, sorted.</T>
+          <T size={32}>My Plan</T>
         </View>
         <Tap
           label="Notification preferences"
-          style={{ ...outline, borderRadius: 22, paddingHorizontal: 12 }}
+          style={{ ...outline, borderRadius: 30, width: 50, height: 50, alignItems: "center", justifyContent: "center" }}
           on={() => router.push("/Notifications")}
         >
-          <I name="bell" size={18} />
+          <I name="bell" size={22} />
         </Tap>
       </View>
+      <Tap
+        label={`Selected room: ${d.name}. Change room`}
+        on={() => router.push("/Rooms")}
+        style={{ ...outline, alignSelf: "flex-start", borderRadius: 24, paddingHorizontal: 15 }}
+      >
+        <View style={row}>
+          <I name="home" color={blue} size={18} />
+          <T size={15}>{d.name}</T>
+          <I name="chevron-down" size={16} />
+        </View>
+      </Tap>
       <View style={{ ...row, gap: 5 }}>
         {modes.map((mode) => (
           <Tap
@@ -1012,145 +1050,120 @@ export function Journey() {
           </Tap>
         ) : (
           hero && (
-            <Tap
-              style={{ backgroundColor: paper, borderRadius: 11 }}
-              on={() =>
-                router.push(
-                  "/Action?start=" +
-                    encodeURIComponent(hero.start) +
-                    "&kind=" +
-                    hero.type,
-                )
-              }
-            >
-              <T center size={15} color={blue}>
-                {running ? "View current action" : "View next action"} ↗
-              </T>
-            </Tap>
+            <View style={{ ...row, justifyContent: "space-between" }}>
+              <ActionControls a={hero} compact />
+              <Tap
+                label="View action details"
+                on={() => router.push("/Action?start=" + encodeURIComponent(hero.start) + "&kind=" + hero.type)}
+              >
+                <I name="arrow-up-right" color={paper} />
+              </Tap>
+            </View>
           )
         )}
       </View>
-      <View style={split}>
-        <T size={18}>Today’s outlook</T>
-        <T size={12} soft>
-          {p.confidence.level} confidence
-        </T>
-      </View>
-      <View style={{ ...row, gap: 6, alignItems: "stretch" }}>
-        {cards.map(([icon, name, value, unit, bg]) => (
-          <View
-            key={name}
-            style={{
-              flex: 1,
-              backgroundColor: bg,
-              padding: 10,
-              borderRadius: 13,
-              gap: 4,
-            }}
-          >
-            <I name={icon} size={16} />
-            <T size={13}>{name}</T>
-            <T size={20}>{value}</T>
-            <T soft size={11}>
-              {unit}
-            </T>
-          </View>
-        ))}
-      </View>
       {warning.length > 0 && (
-        <View
-          accessibilityRole="alert"
+        <Tap
+          label="See environmental outlook"
+          on={() => router.push("/Impact?metric=0")}
           style={{
             ...panel,
             backgroundColor: peach,
-            borderLeftWidth: 4,
+            ...outline,
             borderColor: "#A44418",
+            borderRadius: 18,
           }}
         >
-          <View style={row}>
-            <I name="alert-circle" size={18} />
-            <T size={16}>
-              {m.hours_co2_above_1000
-                ? "Your room may get stuffy."
-                : "A chilly spell ahead."}
-            </T>
+          <View style={{ ...row, justifyContent: "space-between" }}>
+            <View style={{ ...row, flex: 1 }}>
+              <I name="alert-circle" size={18} />
+              <T size={16}>
+                {m.hours_co2_above_1000
+                  ? "CO₂ may stay elevated"
+                  : "A chilly spell ahead."}
+              </T>
+            </View>
+            <I name="chevron-right" size={18} />
           </View>
-          <T size={14} soft>
-            {warning.join(" ")}
-          </T>
-        </View>
+        </Tap>
       )}
       <Strip items={actions} selected={selected} on={seek} />
-      <View style={row}>
-        <T size={12} color={blue}>
-          ● {selected === null ? "NOW" : "EXPLORING"} · {when(look, now)}
-        </T>
-        <View style={{ height: 1, flex: 1, backgroundColor: blue }} />
-      </View>
-      {!actions.some((a) => active(a, look)) && (
-        <T size={13} soft>
-          No action scheduled at this time.
-        </T>
+      {hero && !stale && (
+        <Tap
+          label={`Next action: ${title(hero)}`}
+          on={() => router.push("/Action?start=" + encodeURIComponent(hero.start) + "&kind=" + hero.type)}
+          style={{ ...outline, ...panel, borderRadius: 18 }}
+        >
+          <View style={{ ...row, justifyContent: "space-between" }}>
+            <View style={{ ...row, flex: 1 }}>
+              <I name="calendar" size={22} />
+              <View style={{ flex: 1 }}>
+                <T size={16}>{running ? title(hero) : "Next: " + title(hero)}</T>
+                <T size={13} soft>
+                  {when(Date.parse(hero.start), now)}
+                </T>
+              </View>
+            </View>
+            <I name="chevron-right" />
+          </View>
+        </Tap>
       )}
-      {actions.filter((a) => active(a, look)).map(entry)}
-      {actions.some((a) => !active(a, look)) && (
-        <T size={15}>Rest of the itinerary</T>
-      )}
-      {actions.filter((a) => !active(a, look)).map(entry)}
-      <View style={{ ...panel, backgroundColor: mist }}>
-        <View style={split}>
-          <T size={12} color={blue}>
-            {when(time + low * hour, now).toUpperCase()} · OUTDOOR LOW
-          </T>
-          <I name="wind" color={blue} />
+      <Tap
+        label="Open tonight’s outlook"
+        on={() => router.push("/Plan?night=1")}
+        style={{ ...outline, ...panel, borderRadius: 18, backgroundColor: mist }}
+      >
+        <View style={{ ...row, justifyContent: "space-between" }}>
+          <View style={{ ...row, flex: 1 }}>
+            <I name="moon" size={22} />
+            <View style={{ flex: 1 }}>
+              <T size={16}>Tonight’s outlook</T>
+              <T size={13} soft>
+                {m.hours_co2_above_1000 > 0
+                  ? "Slightly stuffy · "
+                  : "Air outlook · "}
+                {fmt(m.min_temp_c)}°C
+              </T>
+            </View>
+          </View>
+          <I name="chevron-right" />
         </View>
-        <T size={19}>Ventilation outlook</T>
-        <T soft size={14}>
-          Lowest remaining outdoor PM2.5 forecast
-        </T>
-        <T size={21}>{fmt(hours[low])} µg/m³</T>
-        <T soft size={13}>
-          {vent
-            ? "Planned opening · " +
-              when(Date.parse(vent.start), now) +
-              " – " +
-              when(Date.parse(vent.end), now)
-            : "No remaining window openings in the plan."}
-        </T>
-      </View>
-      {!night && <SleepCard />}
-      <Tap on={() => router.push("/Compare")} style={split}>
-        <T size={15} color={blue}>
-          Compare plan trade-offs
-        </T>
-        <I name="arrow-up-right" color={blue} />
       </Tap>
-      <View style={row}>
-        {["What-if simulator", "Recalculate plan"].map((s, i) => (
-          <Tap
-            key={s}
-            on={() => (i ? refresh() : router.push("/Simulator"))}
-            style={{
-              ...outline,
-              flex: 1,
-              alignItems: "center",
-              padding: 9,
-              gap: 5,
-            }}
-          >
-            <I name={i ? "refresh-cw" : "sliders"} color={blue} size={17} />
-            <T center size={13}>
-              {s}
+      <Tap
+        label="Show all scheduled actions"
+        on={() => router.push(details ? "/Plan" : "/Plan?details=1")}
+        style={{ alignSelf: "center", paddingVertical: 4 }}
+      >
+        <T size={13} color={blue}>{details ? "Hide full itinerary" : `See all planned actions · ${actions.length}`}</T>
+      </Tap>
+      {details && (
+        <View style={{ gap: 10 }}>
+          <T size={18}>Full itinerary</T>
+          {actions.map(entry)}
+          <Tap on={() => router.push("/Compare")} style={split}>
+            <T size={15} color={blue}>
+              Compare plan trade-offs
             </T>
+            <I name="arrow-up-right" color={blue} />
           </Tap>
-        ))}
-      </View>
-            <Tap on={() => router.push("/Affordable")} style={split}>
-        <T size={15} color={blue}>
-          Affordable solutions
-        </T>
-        <I name="arrow-up-right" color={blue} />
-      </Tap>
+          <View style={row}>
+            {[
+              ["What-if simulator", "/Simulator", "sliders"],
+              ["Recalculate plan", "refresh", "refresh-cw"],
+              ["Affordable solutions", "/Affordable", "arrow-up-right"],
+            ].map(([label, target, icon]) => (
+              <Tap
+                key={label}
+                on={() => (target === "refresh" ? refresh() : router.push(target as "/Simulator"))}
+                style={{ ...outline, flex: 1, alignItems: "center", padding: 8, gap: 5 }}
+              >
+                <I name={icon as "sliders"} color={blue} size={17} />
+                <T center size={12}>{label}</T>
+              </Tap>
+            ))}
+          </View>
+        </View>
+      )}
     </View>
   );
 }

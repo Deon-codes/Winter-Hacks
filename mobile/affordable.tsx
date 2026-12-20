@@ -75,7 +75,7 @@ export function Affordable() {
       </Card>
       <T size={22}>No-purchase plan</T>
       <Card>
-        <T size={16}>How AeroGuard should search</T>
+        <T size={16}>How Fresco should search</T>
         <Pick
           list={["Existing equipment", "Limited budget"]}
           value={prefs.noSpend ? "Existing equipment" : "Limited budget"}
@@ -95,7 +95,7 @@ export function Affordable() {
         )}
         <T soft>
           {prefs.noSpend
-            ? "No purchase will be suggested. AeroGuard will plan with your room and existing equipment only."
+            ? "No purchase will be suggested. Fresco will plan with your room and existing equipment only."
             : "Purchases are considered only when their cost is known and within this budget."}
         </T>
         <T size={14}>Do you have a table or ceiling fan?</T>
@@ -143,7 +143,7 @@ export function Affordable() {
         <Card>
           <T size={20}>No approved solution fits these answers.</T>
           <T soft>
-            AeroGuard will not invent one. Your comfort-floor constraints and
+            Fresco will not invent one. Your comfort-floor constraints and
             ventilation plan still apply.
           </T>
         </Card>
