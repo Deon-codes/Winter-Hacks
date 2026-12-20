@@ -1,3 +1,4 @@
+import type { Prefs } from "./schedule";
 import { AppState } from "react-native";
 import React, { useState, useEffect, useContext } from "react";
 import Storage from "@react-native-async-storage/async-storage";
@@ -18,7 +19,7 @@ export type Profile = {
   rooms: Draft[];
   index: number;
   mode: Mode;
-  alerts: boolean;
+  preferences?: Prefs;
   signed: boolean;
   afford: Preferences;
 };
@@ -28,7 +29,7 @@ export const empty: Profile = {
   rooms: [],
   index: 0,
   mode: "Balanced",
-  alerts: true,
+  preferences: {},
   signed: false,
   afford: affordabilityDefaults,
 };

@@ -1,4 +1,5 @@
-import { AskButton } from "../AskAero";
+import { Sparkle, cream } from "../CopilotWelcome";
+import { Copilot } from "../AskAero";
 import React from "react";
 import {
   View,
@@ -22,25 +23,26 @@ import {
   paper,
   ink,
   row,
+  edge,
   Aero,
   Pick,
 } from "../ui";
-import { Welcome, Account, Setup } from "../setup";
 import {
-  Home,
-  Timeline,
-  ModeSelect,
-  Insights,
-  Summary,
-  title,
-} from "../dashboard";
-import { Forecast, clock } from "../forecast";
+  Journey,
+  Landing,
+  Impact,
+  Preferences,
+  ActionControls,
+} from "../journey";
+import { Welcome, Account, Setup } from "../setup";
+import { ModeSelect, Summary, title } from "../dashboard";
+import { clock } from "../forecast";
 import { useApp } from "../state";
 import { Simulator, Validation } from "../tools";
 import { Affordable } from "../affordable";
 import { modes } from "../model";
-const tabs = ["Home", "Predict", "Plan", "Insights", "Space"];
-const icons: Icon[] = ["home", "activity", "calendar", "bar-chart-2", "user"];
+const tabs = ["Home", "Plan", "Copilot", "Impact"];
+const icons: Icon[] = ["home", "calendar", "message-circle", "activity"];
 function go(s: string) {
   router.push("/" + s);
 }
@@ -73,10 +75,11 @@ function Content({ reset }: { reset: () => void }) {
   if (page === "Setup" || page === "Edit")
     return <Setup reset={reset} edit={page === "Edit"} />;
   if (!d) return <Redirect href="/Setup" />;
+  if (page === "Notifications") return <Preferences />;
   if (page === "Space")
     return (
       <>
-        <T size={36}>My Space</T>
+        <T size={36}>My Profile</T>
         <Tap on={() => go("Profile")}>
           <Card bg={lilac}>
             <View style={row}>
@@ -91,8 +94,12 @@ function Content({ reset }: { reset: () => void }) {
           </Card>
         </Tap>
         <B title={d.name + " · Manage rooms"} on={() => go("Rooms")} />
+<<<<<<< HEAD
         <B title="Affordable solutions" on={() => go("Affordable")} />
         <T size={22}>Preferences</T>
+=======
+        <T size={22}>Settings</T>
+>>>>>>> 08cc266 (Added live 3D simulation and redesign)
         <ModeSelect />
         <Pick
           list={["Forecast service", "Demo weather"]}
@@ -100,7 +107,11 @@ function Content({ reset }: { reset: () => void }) {
           on={(v) => setDemo(v === "Demo weather")}
         />
         <B bg={paper} title="Room & comfort settings" on={() => go("Edit")} />
-        <B bg={paper} title="Notifications" on={() => go("Notifications")} />
+        <B
+          bg={paper}
+          title="Sleep & notifications"
+          on={() => go("Notifications")}
+        />
         <B
           bg={paper}
           title="Scientific validation"
@@ -201,12 +212,13 @@ function Content({ reset }: { reset: () => void }) {
     .sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
   switch (page) {
     case "Home":
-      return <Home p={{ ...p, actions }} />;
-    case "Predict":
-      return <Forecast p={p} initial={Number(metric)} />;
+      return <Landing />;
+    case "Impact":
     case "Insights":
-      return <Insights p={p} />;
+    case "Predict":
+      return <Impact initial={Number(metric)} />;
     case "Plan":
+<<<<<<< HEAD
       return (
         <>
           <T size={36}>Your plan</T>
@@ -229,6 +241,9 @@ function Content({ reset }: { reset: () => void }) {
           />
         </>
       );
+=======
+      return <Journey />;
+>>>>>>> 08cc266 (Added live 3D simulation and redesign)
     case "Compare":
       return (
         <>
@@ -241,6 +256,16 @@ function Content({ reset }: { reset: () => void }) {
               <Card key={mode} bg={user.mode === mode ? lilac : paper}>
                 <T size={24}>{mode}</T>
                 {m ? <Summary m={m} /> : <T>Metrics unavailable</T>}
+                {m && mode !== user.mode && (
+                  <T soft size={14}>
+                    vs {user.mode} · {(m.cost - p.metrics.cost).toFixed(2)} cost
+                    change ·{" "}
+                    {(
+                      m.mean_pm25_occupied - p.metrics.mean_pm25_occupied
+                    ).toFixed(2)}{" "}
+                    µg/m³ PM2.5 change
+                  </T>
+                )}
                 <Tap
                   on={() => {
                     update({ mode });
@@ -285,11 +310,12 @@ function Content({ reset }: { reset: () => void }) {
               }[a.type]
             }
           </T>
+          <ActionControls a={a} />{" "}
           <B
             title="See forecast"
             on={() =>
               go(
-                "Predict?metric=" +
+                "Impact?metric=" +
                   { window: 0, heater: 2, purifier: 1 }[a.type],
               )
             }
@@ -299,23 +325,6 @@ function Content({ reset }: { reset: () => void }) {
         <T>This action is no longer in your plan.</T>
       );
     }
-    case "Notifications":
-      return (
-        <>
-          <T size={32}>Notifications</T>
-          <T>In-app action reminders</T>
-          <Pick
-            list={["On", "Off"]}
-            value={user.alerts ? "On" : "Off"}
-            on={(s) => update({ alerts: s === "On" })}
-          />
-          {user.alerts ? (
-            <Timeline actions={actions} />
-          ) : (
-            <T soft>Reminders are off.</T>
-          )}
-        </>
-      );
     case "Reliability":
       return (
         <>
@@ -352,75 +361,100 @@ export default function Page() {
   if (!ready) return null;
   if (!user.signed && !["Welcome", "Account"].includes(page))
     return <Redirect href="/Account" />;
+  const impact = page === "Impact" && !!plan;
   const show =
     !!d && user.signed && !["Setup", "Edit", "Profile", "Rooms"].includes(page);
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: paper }}>
+    <SafeAreaView
+      style={{
+        flex: 1,
+        backgroundColor:
+          page === "Copilot" ? cream : impact ? "#FFF9F3" : paper,
+      }}
+    >
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <View style={{ flex: 1 }}>
-          <ScrollView
-            ref={scroll}
-            key={page}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{
-              flexGrow: 1,
-              width: "100%",
-              maxWidth: 610,
-              alignSelf: "center",
-              paddingHorizontal: 20,
-              paddingVertical: 16,
-              paddingBottom: main ? 92 : 16,
-              gap: 17,
-            }}
-          >
-            {!main && page !== "Welcome" && router.canGoBack() && (
-              <Tap on={back} style={{ ...row, alignSelf: "flex-start" }}>
-                <I name="arrow-left" />
-                <T>Back</T>
-              </Tap>
-            )}
-            {!!warning && <T>{warning}</T>}
-            {show && (
-              <View style={{ ...row, justifyContent: "space-between" }}>
-                <View style={{ flex: 1 }}>
-                  <T size={13} color={blue}>
-                    {demo ? "DEMO · SYNTHETIC WEATHER" : "FORECAST SERVICE"} ·
-                    PREDICTIONS
-                  </T>
-                  <T size={13} soft>
-                    {d.name} · {user.mode}{" "}
-                    {plan
-                      ? " / " +
-                        clock(time) +
-                        " · " +
-                        (error ? "Cached · " : stale ? "Stale · " : "") +
-                        Math.floor(age / 60000) +
-                        " min ago"
-                      : ""}
-                  </T>
-                </View>
-                <Tap
-                  label="Refresh plan"
-                  style={{ width: 44, alignItems: "center" }}
-                  on={() => refresh()}
-                >
-                  <I name="refresh-cw" size={18} />
+          {page === "Copilot" && d ? (
+            <Copilot />
+          ) : (
+            <ScrollView
+              ref={scroll}
+              key={page}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={{
+                flexGrow: 1,
+                width: "100%",
+                maxWidth: 610,
+                alignSelf: "center",
+                paddingHorizontal: impact ? 16 : 20,
+                paddingVertical: impact ? 8 : 16,
+                paddingBottom: 24,
+                gap: 17,
+              }}
+            >
+              {!main && page !== "Welcome" && router.canGoBack() && (
+                <Tap on={back} style={{ ...row, alignSelf: "flex-start" }}>
+                  <I name="arrow-left" />
+                  <T>Back</T>
                 </Tap>
-              </View>
-            )}
-            {show && plan && error && (
-              <Tap on={refresh}>
-                <T>Refresh failed · {error} Tap to retry.</T>
-              </Tap>
-            )}
-            <Content
-              reset={() => scroll.current?.scrollTo({ y: 0, animated: false })}
-            />
-          </ScrollView>
-          {main && d && <AskButton />}
+              )}
+              {!!warning && <T>{warning}</T>}
+              {show && !impact && (
+                <View style={{ ...row, justifyContent: "space-between" }}>
+                  <View style={{ flex: 1 }}>
+                    <T size={13} color={blue}>
+                      {demo ? "DEMO · SYNTHETIC WEATHER" : "FORECAST SERVICE"} ·
+                      PREDICTIONS
+                    </T>
+                    <T size={13} soft>
+                      {d.name} · {user.mode}{" "}
+                      {plan
+                        ? " / " +
+                          clock(time) +
+                          " · " +
+                          (error ? "Cached · " : stale ? "Stale · " : "") +
+                          Math.floor(age / 60000) +
+                          " min ago"
+                        : ""}
+                    </T>
+                  </View>
+                  {page === "Home" && (
+                    <Tap
+                      label="My Profile and settings"
+                      on={() => go("Space")}
+                      style={{
+                        ...edge,
+                        backgroundColor: lilac,
+                        paddingHorizontal: 12,
+                      }}
+                    >
+                      <I name="user" />
+                    </Tap>
+                  )}
+                  <Tap
+                    label="Refresh plan"
+                    style={{ width: 44, alignItems: "center" }}
+                    on={() => refresh()}
+                  >
+                    <I name="refresh-cw" size={18} />
+                  </Tap>
+                </View>
+              )}
+              {show && plan && error && (
+                <Tap on={refresh}>
+                  <T>Refresh failed · {error} Tap to retry.</T>
+                </Tap>
+              )}
+              <Content
+                reset={() =>
+                  scroll.current?.scrollTo({ y: 0, animated: false })
+                }
+              />
+            </ScrollView>
+          )}
         </View>
         {main && (
           <View
@@ -443,10 +477,18 @@ export default function Page() {
                     paddingHorizontal: 14,
                   }}
                 >
-                  <I name={icons[i]} color={s === page ? paper : ink} />
+                  {s === "Copilot" ? (
+                    <Sparkle color={s === page ? paper : ink} />
+                  ) : (
+                    <I
+                      name={icons[i]}
+                      size={impact || page === "Copilot" ? 23 : 21}
+                      color={s === page ? paper : ink}
+                    />
+                  )}
                 </View>
                 <T size={12} color={s === page ? blue : ink}>
-                  {s}
+                  {s === "Plan" ? "My Plan" : s}
                 </T>
               </Tap>
             ))}

@@ -1,0 +1,114 @@
+import { useEffect, useState } from "react";
+import { Alert, Platform, Linking } from "react-native";
+import { router, useRootNavigationState } from "expo-router";
+import * as N from "expo-notifications";
+import { useApp } from "./state";
+import { Prefs, reminders } from "./schedule";
+const channel = "aero-plan";
+N.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: false,
+    shouldSetBadge: false,
+  }),
+});
+export async function authorize() {
+  try {
+    if (Platform.OS === "android")
+      await N.setNotificationChannelAsync(channel, {
+        name: "Room reminders",
+        importance: N.AndroidImportance.DEFAULT,
+      });
+    const state = await N.getPermissionsAsync();
+    if (
+      state.granted ||
+      (state.canAskAgain && (await N.requestPermissionsAsync()).granted)
+    )
+      return true;
+    Alert.alert(
+      "Notifications are off",
+      "Allow AeroGuard notifications in your device settings.",
+      [
+        { text: "Cancel" },
+        { text: "Settings", onPress: () => void Linking.openSettings() },
+      ],
+    );
+  } catch {
+    Alert.alert(
+      "Notifications unavailable",
+      "Check permissions on your device.",
+    );
+  }
+  return false;
+}
+let queue = Promise.resolve();
+async function sync(p: Prefs) {
+  const queued = await N.getAllScheduledNotificationsAsync();
+  const desired = reminders(p, Date.now(), Platform.OS === "ios" ? 60 : 128);
+  const enabled = desired.length && (await N.getPermissionsAsync()).granted;
+  const jobs = new Map(
+    (enabled ? desired : []).map((item) => ["aero-" + item.time, item]),
+  );
+  for (const item of queued) {
+    if (!item.identifier.startsWith("aero-")) continue;
+    if (jobs.get(item.identifier)?.body === item.content.body)
+      jobs.delete(item.identifier);
+    else await N.cancelScheduledNotificationAsync(item.identifier);
+  }
+  for (const [identifier, item] of jobs) {
+    if (item.time <= Date.now()) continue;
+    await N.scheduleNotificationAsync({
+      identifier,
+      content: {
+        title: "AeroGuard · My Plan",
+        body: item.body,
+        data: { page: "Plan" },
+      },
+      trigger: {
+        type: N.SchedulableTriggerInputTypes.DATE,
+        date: new Date(item.time),
+        channelId: channel,
+      },
+    });
+  }
+  if (desired.length && !enabled) throw Error("Permissions are off");
+}
+export function ReminderSync() {
+  const { ready, user, now } = useApp(),
+    nav = useRootNavigationState(),
+    response = N.useLastNotificationResponse();
+  const [warning, show] = useState(false);
+  const bucket = Math.floor(now / 900000);
+  useEffect(() => {
+    if (!ready) return;
+    const prefs = user.signed ? (user.preferences ?? {}) : {};
+    queue = queue
+      .then(() => sync(prefs))
+      .then(() => show(false))
+      .catch(() => {
+        if (
+          !warning &&
+          (prefs.enabled ||
+            Object.values(prefs.notes ?? {}).some((n) => n.at > Date.now()))
+        )
+          Alert.alert(
+            "Reminders unavailable",
+            "Check notification access and reopen the app.",
+          );
+        show(true);
+      });
+  }, [ready, user.preferences, user.signed, bucket]);
+  useEffect(() => {
+    if (
+      ready &&
+      nav?.key &&
+      response?.notification.request.content.data?.page === "Plan" &&
+      user.signed
+    ) {
+      N.clearLastNotificationResponse();
+      router.replace("/Plan");
+    }
+  }, [ready, nav?.key, response, user.signed]);
+  return null;
+}

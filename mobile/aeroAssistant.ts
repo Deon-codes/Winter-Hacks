@@ -12,8 +12,10 @@ export type Context = {
   stale: boolean;
   demo: boolean;
   afford?: Preferences;
+  sleep?: number[];
 };
 type Topic =
+  | "sleep"
   | "people"
   | "window"
   | "energy"
@@ -238,6 +240,40 @@ export function createAssistant(api: Api): AssistantProvider {
         " °C, PM2.5 " +
         fmt(f.outdoor_pm25_ugm3[hour]) +
         " µg/m³.";
+      if (
+        /ready for sleep|bedtime|sleep outlook|prepare for bed/.test(q) &&
+        c.sleep
+      ) {
+        const [from, to] = c.sleep;
+        const first = Math.max(0, Math.ceil((from - start) / 900000)),
+          last = Math.min(96, Math.floor((to - start) / 900000));
+        if (first > last)
+          return reply(
+            "sleep",
+            "Your sleep window is outside this forecast. Refresh closer to bedtime.",
+          );
+        const peak = Math.max(...co.p50.slice(first, last + 1)),
+          low = Math.min(...p.predicted.temp_c.p50.slice(first, last + 1));
+        const prep = p.actions.filter(
+          (a) => Date.parse(a.end) > from - 7200000 && Date.parse(a.start) < to,
+        );
+        return reply(
+          "sleep",
+          "For " +
+            stamp(start + first * 900000) +
+            "–" +
+            stamp(start + last * 900000) +
+            ", I predict a CO₂ peak of " +
+            Math.round(peak) +
+            " ppm and a low of " +
+            fmt(low) +
+            " °C. " +
+            schedule({ ...p, actions: prep }, now) +
+            " Check My Plan for the bedtime checklist. " +
+            p.confidence.level +
+            " confidence.",
+        );
+      }
       const why = /\b(why|explain|how come)\b/.test(q);
       const hypothetical =
         /what (if|happens)|suppose|simulate|imagine|would|scenario/.test(q);

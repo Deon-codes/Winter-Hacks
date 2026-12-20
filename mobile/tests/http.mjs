@@ -77,6 +77,22 @@ test(
     );
     assert.equal((await ask("How sure are you?")).topic, "confidence");
     assert.match((await ask("Why?", "window")).text, /ppm/);
+    const sleep = await ask("Get my room ready for sleep", undefined, {
+      ...context,
+      sleep: [time + 3600000, time + 9 * 3600000],
+    });
+    assert.equal(sleep.topic, "sleep");
+    assert.ok(
+      sleep.text.includes(
+        String(
+          Math.round(
+            Math.max(...balanced.plan.predicted.co2_ppm.p50.slice(4, 37)),
+          ),
+        ),
+      ),
+    );
+    assert.equal((await ask("Should I open my window?")).topic, "window");
+    assert.equal((await ask("How can I save energy?")).topic, "energy");
     const people = await ask(
       "What happens if three more people enter my room?",
     );
@@ -129,11 +145,33 @@ test(
     ])
       assert.equal(restore(raw, key, true, time), undefined);
     assert.equal(restore(raw, balanced.key, true, time + 86400000), undefined);
+    const { scenarioActions } = await import("../schedule.ts");
+    const prior = JSON.stringify(balanced.plan.actions);
+    const preview = scenarioActions(
+      balanced.plan.actions,
+      time + 900000,
+      900000,
+      { heater: 22, purifier: "on", window: "wide" },
+    );
+    const outcome = await post("simulate", {
+      ...simulation(defaults, balanced.forecast, 15),
+      actions: preview,
+    });
+    assert.ok(Number.isFinite(outcome.metrics.cost));
+    assert.equal(JSON.stringify(balanced.plan.actions), prior);
+    console.log("3D preview simulation", outcome.metrics.energy_kwh);
     const sim = await post(
       "simulate",
       simulation(defaults, balanced.forecast, 15),
     );
     assert.ok(Number.isFinite(sim.metrics.energy_kwh));
+    const { baselineActions, baselineSeries } =
+      await import("../impactData.ts");
+    const baseline = await post("simulate", {
+      ...simulation(defaults, balanced.forecast, 0),
+      actions: baselineActions(balanced.plan),
+    });
+    assert.equal(baselineSeries(baseline, time)[0].length, 97);
     const checks = await post("validate", { suite: "analytical" });
     assert.equal(checks.status, "passed");
     console.log(

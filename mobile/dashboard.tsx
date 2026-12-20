@@ -1,5 +1,5 @@
 import React from "react";
-import { View, useWindowDimensions } from "react-native";
+import { View } from "react-native";
 import { router } from "expo-router";
 import {
   T,
@@ -93,103 +93,6 @@ export function Timeline({
     </>
   );
 }
-export function Home({ p }: { p: Plan }) {
-  const { user, d, time, now } = useApp(),
-    sample = Math.max(0, Math.floor((now - time) / interval)),
-    h = new Date().getHours(),
-    { width, fontScale } = useWindowDimensions();
-  return (
-    <>
-      <View style={row}>
-        <View style={{ flex: 1 }}>
-          <T soft>
-            Good {h < 12 ? "morning" : h < 18 ? "afternoon" : "evening"},
-          </T>
-          <T size={34}>{user.name}!</T>
-        </View>
-        <Tap
-          label="Notifications"
-          style={{ ...edge, paddingHorizontal: 12, backgroundColor: lilac }}
-          on={() => router.push("/Notifications")}
-        >
-          <I name="bell" />
-        </Tap>
-      </View>
-      <Card bg={lilac}>
-        <View style={row}>
-          <View style={{ flex: 1, gap: 14 }}>
-            <Tap
-              on={() => router.push("/Rooms")}
-              style={{
-                ...row,
-                ...edge,
-                paddingHorizontal: 10,
-                backgroundColor: paper,
-                alignSelf: "flex-start",
-              }}
-            >
-              <T size={14}>{d.name}</T>
-              <I name="chevron-down" size={16} />
-            </Tap>
-            <T size={27}>{p.actions.length ? "Plan ready." : "All quiet."}</T>
-            <T size={14}>
-              {user.mode} / {clock(time)}
-            </T>
-          </View>
-          <View style={{ width: "51%", height: 166 }}>
-            <Aero />
-          </View>
-        </View>
-      </Card>
-      <View style={{ ...row, justifyContent: "space-between" }}>
-        <T size={21}>Room air</T>
-        <T size={13} color={blue}>
-          PREDICTED
-        </T>
-      </View>
-      <View
-        style={{
-          ...row,
-          alignItems: "stretch",
-          flexDirection: width / fontScale < 355 ? "column" : "row",
-        }}
-      >
-        {keys.map((k, i) => (
-          <Tap
-            key={k}
-            style={{
-              flexGrow: 1,
-              flexBasis: width / fontScale < 355 ? "auto" : 0,
-            }}
-            on={() => router.push("/Predict?metric=" + i)}
-          >
-            <View
-              style={{
-                ...edge,
-                flex: 1,
-                padding: 11,
-                gap: 5,
-                backgroundColor: [blue, paper, lilac][i],
-              }}
-            >
-              <T size={15} color={i ? ink : paper}>
-                {names[i]} ↗
-              </T>
-              <T size={25} color={i ? ink : paper}>
-                {p.predicted[k].p50[sample]?.toFixed(i ? 1 : 0) ?? "—"}
-              </T>
-              <T size={13} color={i ? ink : paper}>
-                {units[i]}
-              </T>
-            </View>
-          </Tap>
-        ))}
-      </View>
-      <T size={21}>Up next</T>
-      <Timeline first actions={p.actions} />
-    </>
-  );
-}
 export const fmt = (v: number) => Number(v.toFixed(2)).toString();
 export function Summary({ m }: { m: Metrics }) {
   return (
@@ -224,11 +127,13 @@ export function Insights({ p }: { p: Plan }) {
       <Card bg={lilac}>
         <T>Occupied PM2.5 exposure</T>
         <T size={34}>
-          {reduction === null
-            ? "No baseline"
-            : fmt(Math.abs(reduction)) +
-              "% " +
-              (reduction < 0 ? "higher" : "lower")}
+          {reduction === 0
+            ? "Unchanged"
+            : reduction === null
+              ? "No baseline"
+              : fmt(Math.abs(reduction)) +
+                "% " +
+                (reduction < 0 ? "higher" : "lower")}
         </T>
         <T soft>Compared with windows closed and purifier off.</T>
       </Card>

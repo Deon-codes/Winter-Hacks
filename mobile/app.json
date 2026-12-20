@@ -11,9 +11,12 @@
           "microphonePermission": "Allow AeroGuard to hear your question when you tap the microphone.",
           "speechRecognitionPermission": "Allow AeroGuard to turn spoken questions into editable text."
         }
-      ]
+      ],
+      "expo-notifications"
     ],
     "backgroundColor": "#F8F5ED",
-    "ios": { "supportsTablet": true }
+    "ios": {
+      "supportsTablet": true
+    }
   }
 }

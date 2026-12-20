@@ -1,14 +1,10 @@
-import React, {
-  createContext,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { WelcomeAero } from "./CopilotWelcome";
+import { nightRange } from "./schedule";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
+  Image,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -16,7 +12,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Path } from "react-native-svg";
 import { requireOptionalNativeModule } from "expo";
 import * as Speech from "expo-speech";
 import { createAssistant, Reply } from "./aeroAssistant";
@@ -29,8 +25,7 @@ const assistant = createAssistant({ post, request });
 const voice = requireOptionalNativeModule<
   typeof import("expo-speech-recognition").ExpoSpeechRecognitionModule
 >("ExpoSpeechRecognition");
-const openChat = createContext(() => {});
-const suggestions = [
+const prompts = [
   "Open my window now?",
   "Why is it stuffy?",
   "Can I improve my air without buying anything?",
@@ -46,90 +41,6 @@ const loading = [
   "Aero’s on it!",
 ];
 type Message = { text: string; me?: boolean };
-export function AskButton() {
-  const open = useContext(openChat),
-    quiet = useQuiet();
-  return (
-    <View style={{ position: "absolute", bottom: 12, right: 17, zIndex: 5 }}>
-      <Float quiet={quiet}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Ask Aero"
-          onPress={() => {
-            if (!quiet) tick();
-            open();
-          }}
-          style={{ width: 60, height: 60 }}
-        >
-          {({ pressed }) => (
-            <>
-              <View
-                style={[
-                  StyleSheet.absoluteFill,
-                  styles.round,
-                  {
-                    backgroundColor: ink,
-                    top: 4,
-                    left: 4,
-                    right: -4,
-                    bottom: -4,
-                  },
-                ]}
-              />
-              <View
-                style={[
-                  styles.round,
-                  {
-                    flex: 1,
-                    backgroundColor: lilac,
-                    transform:
-                      pressed && !quiet
-                        ? [{ translateY: 3 }, { translateX: 3 }]
-                        : [],
-                  },
-                ]}
-              >
-                <Aero />
-                <View
-                  style={{
-                    position: "absolute",
-                    right: -5,
-                    top: -4,
-                    backgroundColor: blue,
-                    borderRadius: 14,
-                    borderWidth: 2,
-                    padding: 3,
-                  }}
-                >
-                  <I name="message-circle" size={13} color={paper} />
-                </View>
-              </View>
-            </>
-          )}
-        </Pressable>
-      </Float>
-    </View>
-  );
-}
-export function AskProvider({ children }: { children: React.ReactNode }) {
-  const { d, user, demo } = useApp();
-  const [open, set] = useState(false);
-  useEffect(() => {
-    if (!user.signed) set(false);
-  }, [user.signed]);
-  return (
-    <openChat.Provider value={() => set(true)}>
-      {children}
-      {d && user.signed && (
-        <Conversation
-          key={JSON.stringify([d, user.mode, demo])}
-          open={open}
-          close={() => set(false)}
-        />
-      )}
-    </openChat.Provider>
-  );
-}
 function Typing({ quiet }: { quiet: boolean }) {
   const opacity = useRef(new Animated.Value(1)).current;
   const [i, next] = useState(0);
@@ -158,13 +69,17 @@ function Typing({ quiet }: { quiet: boolean }) {
     </Animated.View>
   );
 }
-function Conversation({ open, close }: { open: boolean; close: () => void }) {
+export function Copilot() {
+  const { d, user, demo } = useApp();
+  return <Conversation key={JSON.stringify([d, user.mode, demo])} open />;
+}
+function Conversation({ open }: { open: boolean }) {
   const { d, user, plan, forecast, demo, stale, error, refresh, time } =
     useApp();
+  const [chat, showChat] = useState(false);
   const [messages, write] = useState<Message[]>([]),
     [input, edit] = useState(""),
     [busy, wait] = useState(false),
-    [full, expand] = useState(false),
     [spoken, speak] = useState(false),
     [listening, listen] = useState(false),
     [notice, notify] = useState(""),
@@ -175,8 +90,16 @@ function Conversation({ open, close }: { open: boolean; close: () => void }) {
     topic = useRef<Reply["topic"] | undefined>(undefined),
     speaking = useRef(false),
     recording = useRef(false);
-  const quiet = useQuiet(),
-    insets = useSafeAreaInsets();
+  const quiet = useQuiet();
+  const suggestions = [
+    ...(plan?.actions.some((a) => a.type === "window")
+      ? ["What if I open the window for 30 minutes?"]
+      : ["What if I open the window for 15 minutes?"]),
+    ...(d.filter === "Yes" ? ["My purifier and appliances"] : []),
+    ...prompts.filter(
+      (q) => !(q === "Recalculate Cheapest" && user.mode === "Cheapest"),
+    ),
+  ];
   const unavailable = !plan || !forecast || stale;
   const source = demo
     ? "Demo · synthetic weather"
@@ -263,6 +186,7 @@ function Conversation({ open, close }: { open: boolean; close: () => void }) {
   async function send(raw: string) {
     const q = raw.trim();
     if (!q || pending.current || unavailable || listening) return;
+    showChat(true);
     const controller = new AbortController();
     pending.current = controller;
     notify("");
@@ -282,6 +206,11 @@ function Conversation({ open, close }: { open: boolean; close: () => void }) {
           stale,
           demo,
           afford: user.afford,
+          sleep: nightRange(
+            Date.now(),
+            user.preferences?.bedtime ?? "22:30",
+            d.wake,
+          ),
         },
         topic.current,
         controller.signal,
@@ -313,136 +242,111 @@ function Conversation({ open, close }: { open: boolean; close: () => void }) {
     }
   }
   return (
-    <Modal
-      visible={open}
-      transparent
-      animationType={quiet ? "none" : "slide"}
-      onRequestClose={close}
+    <KeyboardAvoidingView
+      style={styles.page}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      <KeyboardAvoidingView
-        style={{
-          flex: 1,
-          justifyContent: "flex-end",
-          paddingTop: insets.top + 8,
-        }}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-      >
-        <Pressable
-          accessibilityLabel="Dismiss Ask Aero"
-          onPress={close}
-          style={[StyleSheet.absoluteFill, { backgroundColor: "#11111166" }]}
-        />
-        <View
-          accessibilityViewIsModal
-          style={{
-            backgroundColor: paper,
-            borderWidth: 2,
-            borderColor: ink,
-            borderTopLeftRadius: 30,
-            borderTopRightRadius: 30,
-            width: "100%",
-            maxWidth: 620,
-            alignSelf: "center",
-            height: full ? "100%" : "78%",
-            paddingHorizontal: 16,
-            paddingBottom: Math.max(insets.bottom, 12),
-            gap: 9,
-          }}
-        >
-          <View style={{ ...row, marginTop: 8, gap: 5 }}>
-            <View style={{ flex: 1 }}>
-              <T size={22}>Hey, ask Aero!</T>
-            </View>
-            <Tap
-              label={spoken ? "Mute replies" : "Speak replies"}
-              selected={spoken}
-              style={styles.icon}
-              on={() => {
-                speaking.current = !spoken;
-                speak(!spoken);
-                if (spoken) void Speech.stop().catch(() => {});
-              }}
-            >
-              <I
-                name={spoken ? "volume-2" : "volume-x"}
-                color={spoken ? blue : ink}
-              />
-            </Tap>
-            <Tap
-              label={full ? "Collapse" : "Expand"}
-              style={styles.icon}
-              on={() => expand(!full)}
-            >
-              <I name={full ? "minimize-2" : "maximize-2"} />
-            </Tap>
-            <Tap label="Close" style={styles.icon} on={close}>
-              <I name="x" />
-            </Tap>
-          </View>
-          <View style={{ borderBottomWidth: 2, paddingBottom: 9 }}>
-            <T size={14}>
-              {d.name} · {user.mode}
-            </T>
-            <T size={12} color={blue}>
-              {source} · {status}
-            </T>
-          </View>
-          <ScrollView
-            style={{ flex: 1 }}
-            ref={scroll}
-            onContentSizeChange={() =>
-              scroll.current?.scrollToEnd({ animated: !quiet })
-            }
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ gap: 12, paddingBottom: 5 }}
+      <View style={styles.header}>
+        <View style={styles.brand}>
+          <I name="cloud" size={38} color="#4F55E8" />
+          <T size={24} color="#4F55E8">
+            AeroGuard
+          </T>
+        </View>
+        <View style={styles.headerActions}>
+          <Tap
+            label={spoken ? "Mute replies" : "Speak replies"}
+            style={styles.headerButton}
+            on={() => {
+              speaking.current = !spoken;
+              speak(!spoken);
+              if (spoken) void Speech.stop().catch(() => {});
+            }}
           >
-            <View style={row}>
-              <Float quiet={quiet}>
-                <View style={{ width: 75, height: 65 }}>
-                  <Aero
-                    mood={unavailable || busy ? 2 : messages.length ? 1 : 0}
-                  />
-                </View>
-              </Float>
-              <View style={{ flex: 1 }}>
-                <T size={16}>
-                  {unavailable
-                    ? stale
-                      ? "Let’s refresh this forecast."
-                      : error || "Fetching your plan…"
-                    : "What’s in the air?"}
-                </T>
-                {!unavailable && (
-                  <T soft size={13}>
-                    Predictions from{" "}
-                    {new Date(time).toLocaleTimeString([], {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}{" "}
-                    · no sensor readings
-                  </T>
-                )}
-              </View>
+            <I name="bell" size={24} />
+            <View style={styles.notificationDot} />
+          </Tap>
+          <Tap label="Open profile" style={styles.headerButton} on={() => {}}>
+            <I name="user" size={23} />
+          </Tap>
+        </View>
+      </View>
+
+      <ScrollView
+        style={{ flex: 1 }}
+        ref={scroll}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        onContentSizeChange={() =>
+          scroll.current?.scrollToEnd({ animated: !quiet })
+        }
+        contentContainerStyle={styles.content}
+      >
+        {messages.length === 0 ? (
+          <>
+            <View style={styles.intro}>
+              <T size={48}>Hey, Aero!</T>
+              <T size={21} soft>
+                Personal air guardian.
+              </T>
             </View>
-            {unavailable && (stale || error) && (
-              <Tap on={refresh}>
-                <T color={blue}>Retry plan ↗</T>
-              </Tap>
-            )}
+
+            <View style={styles.hero}>
+              <View style={styles.heroAccent} />
+              <View style={styles.speechBubble}>
+                <T size={25}>How can I help{"\n"}your room today?</T>
+              </View>
+              <Image
+                source={require("./copilot-aero.png")}
+                style={styles.heroImage}
+                resizeMode="contain"
+              />
+            </View>
+
+            <View style={styles.quickList}>
+              {[
+                {
+                  icon: "columns" as const,
+                  text: "Should I open my window?",
+                  prompt: "Should I open my window?",
+                },
+                {
+                  icon: "moon" as const,
+                  text: "Get my room ready for sleep",
+                  prompt: "Get my room ready for sleep",
+                },
+                {
+                  icon: "feather" as const,
+                  text: "How can I save energy?",
+                  prompt: "How can I save energy?",
+                },
+              ].map((item) => (
+                <Tap
+                  key={item.text}
+                  label={item.text}
+                  style={styles.quickCard}
+                  on={() => send(item.prompt)}
+                >
+                  <View style={styles.quickIcon}>
+                    <I name={item.icon} size={29} color={blue} />
+                  </View>
+                  <T size={21}>{item.text}</T>
+                  <I name="chevron-right" size={28} color={blue} />
+                </Tap>
+              ))}
+            </View>
+          </>
+        ) : (
+          <View style={styles.messages}>
             {messages.map((m, i) => (
               <View
                 key={i}
-                style={{
-                  ...edge,
-                  alignSelf: m.me ? "flex-end" : "flex-start",
-                  maxWidth: "91%",
-                  borderBottomRightRadius: m.me ? 4 : 21,
-                  borderBottomLeftRadius: m.me ? 21 : 4,
-                  padding: 12,
-                  backgroundColor: m.me ? blue : lilac,
-                }}
+                style={[
+                  styles.message,
+                  m.me ? styles.myMessage : styles.aeroMessage,
+                ]}
               >
-                <T soft={!m.me} color={m.me ? paper : ink}>
+                <T soft={!m.me} color={m.me ? paper : ink} size={15}>
                   {m.text}
                 </T>
               </View>
@@ -451,100 +355,214 @@ function Conversation({ open, close }: { open: boolean; close: () => void }) {
             {!!notice && <T size={14}>{notice}</T>}
             {!!retry && (
               <Tap on={() => send(retry)}>
-                <T color={blue}>Try again ↗</T>
+                <T color={blue}>Try again</T>
               </Tap>
             )}
-          </ScrollView>
-          {!unavailable && !busy && (
-            <ScrollView
-              horizontal
-              style={{ flexGrow: 0 }}
-              showsHorizontalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={{ gap: 8 }}
-            >
-              {suggestions.map((s) => (
-                <Tap
-                  key={s}
-                  style={{
-                    ...edge,
-                    paddingHorizontal: 13,
-                    backgroundColor: paper,
-                  }}
-                  on={() => send(s)}
-                >
-                  <T size={14}>{s}</T>
-                </Tap>
-              ))}
-            </ScrollView>
-          )}
-          <View
-            style={{
-              ...row,
-              ...edge,
-              gap: 2,
-              padding: 4,
-              backgroundColor: paper,
-              marginRight: 3,
-              marginBottom: 3,
-              boxShadow: "3px 3px 0px #111111",
-            }}
-          >
-            <Tap
-              label={listening ? "Stop listening" : "Dictate question"}
-              style={styles.icon}
-              on={mic}
-            >
-              <I
-                name={listening ? "square" : "mic"}
-                color={listening ? blue : ink}
-              />
-            </Tap>
-            <TextInput
-              ref={field}
-              accessibilityLabel="Question for Aero"
-              placeholder={listening ? "Listening…" : "Ask about your air"}
-              placeholderTextColor="#575568"
-              style={{
-                flex: 1,
-                fontFamily: "regular",
-                color: ink,
-                fontSize: 16,
-                minHeight: 44,
-              }}
-              value={input}
-              maxLength={400}
-              onChangeText={edit}
-              onFocus={() => expand(true)}
-              onSubmitEditing={() => send(input)}
-              returnKeyType="send"
-            />
-            <Pressable
-              accessibilityLabel="Send question"
-              accessibilityRole="button"
-              disabled={busy || unavailable || listening || !input.trim()}
-              style={[
-                styles.icon,
-                {
-                  ...edge,
-                  backgroundColor:
-                    busy || unavailable || !input.trim() ? lilac : blue,
-                },
-              ]}
-              onPress={() => send(input)}
-            >
-              <I
-                name="arrow-up"
-                color={busy || unavailable || !input.trim() ? ink : paper}
-              />
-            </Pressable>
           </View>
+        )}
+      </ScrollView>
+
+      <View style={styles.composerWrap}>
+        <View style={styles.composer}>
+          <TextInput
+            ref={field}
+            accessibilityLabel="Question for Aero"
+            placeholder={listening ? "Listening…" : "Ask Aero anything..."}
+            placeholderTextColor="#77777D"
+            style={styles.input}
+            value={input}
+            maxLength={400}
+            onChangeText={edit}
+            onSubmitEditing={() => send(input)}
+            returnKeyType="send"
+          />
+          <Pressable
+            accessibilityLabel="Send question"
+            accessibilityRole="button"
+            disabled={busy || unavailable || listening || !input.trim()}
+            style={[
+              styles.send,
+              (!input.trim() || busy || unavailable) && styles.sendDisabled,
+            ]}
+            onPress={() => send(input)}
+          >
+            <I name="send" size={25} color={paper} />
+          </Pressable>
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+      </View>
+    </KeyboardAvoidingView>
   );
 }
 const styles = StyleSheet.create({
+  page: {
+    flex: 1,
+    width: "100%",
+    maxWidth: 620,
+    alignSelf: "center",
+    backgroundColor: paper,
+  },
+  header: {
+    height: 74,
+    paddingHorizontal: 18,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  brand: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  headerButton: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    borderWidth: 2,
+    borderColor: ink,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: paper,
+  },
+  notificationDot: {
+    position: "absolute",
+    right: 5,
+    top: 5,
+    width: 13,
+    height: 13,
+    borderRadius: 7,
+    backgroundColor: "#FF5A88",
+  },
+  content: {
+    flexGrow: 1,
+    paddingHorizontal: 16,
+  },
+  intro: {
+    height: 78,
+    justifyContent: "center",
+  },
+  hero: {
+    height: 205,
+    marginHorizontal: -16,
+  },
+  heroAccent: {
+    position: "absolute",
+    left: 18,
+    right: 12,
+    top: 45,
+    height: 125,
+    borderTopLeftRadius: 110,
+    borderTopRightRadius: 70,
+    borderBottomLeftRadius: 70,
+    borderBottomRightRadius: 110,
+    backgroundColor: "#BBBDF8",
+  },
+  speechBubble: {
+    position: "absolute",
+    left: 22,
+    bottom: 22,
+    zIndex: 3,
+    width: 220,
+    minHeight: 82,
+    borderWidth: 2,
+    borderColor: ink,
+    borderRadius: 34,
+    backgroundColor: paper,
+    justifyContent: "center",
+    paddingHorizontal: 18,
+  },
+  heroImage: {
+    position: "absolute",
+    right: 0,
+    bottom: -5,
+    zIndex: 2,
+    width: 235,
+    height: 205,
+  },
+  quickList: {
+    gap: 10,
+    marginTop: 8,
+  },
+  quickCard: {
+    height: 69,
+    borderWidth: 2,
+    borderColor: ink,
+    borderRadius: 38,
+    backgroundColor: paper,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 10,
+    gap: 12,
+  },
+  quickIcon: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: "#E4D9F4",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  composerWrap: {
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 8,
+  },
+  composer: {
+    height: 70,
+    borderWidth: 2,
+    borderColor: ink,
+    borderRadius: 36,
+    backgroundColor: paper,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingLeft: 32,
+    paddingRight: 7,
+  },
+  input: {
+    flex: 1,
+    height: 64,
+    fontFamily: "regular",
+    color: ink,
+    fontSize: 21,
+  },
+  send: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: "#4F55E8",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  sendDisabled: {
+    backgroundColor: "#4F55E8",
+  },
+  messages: {
+    flex: 1,
+    gap: 12,
+    paddingTop: 8,
+  },
+  message: {
+    borderWidth: 2,
+    borderColor: ink,
+    padding: 12,
+    maxWidth: "88%",
+  },
+  myMessage: {
+    alignSelf: "flex-end",
+    backgroundColor: blue,
+    borderBottomRightRadius: 5,
+    borderRadius: 20,
+  },
+  aeroMessage: {
+    alignSelf: "flex-start",
+    backgroundColor: lilac,
+    borderBottomLeftRadius: 5,
+    borderRadius: 20,
+  },
   icon: {
     width: 44,
     height: 44,
@@ -553,3 +571,30 @@ const styles = StyleSheet.create({
   },
   round: { borderWidth: 2, borderRadius: 30, borderColor: ink },
 });
+
+function Spark({ data }: { data: number[] }) {
+  const low = Math.min(...data),
+    span = Math.max(0.001, Math.max(...data) - low);
+  const line =
+    "M" +
+    data
+      .map(
+        (v, i) =>
+          2 +
+          (296 * i) / (data.length - 1) +
+          " " +
+          (46 - ((v - low) * 42) / span),
+      )
+      .join("L");
+  return (
+    <Svg
+      width="100%"
+      height={52}
+      viewBox="0 0 300 52"
+      preserveAspectRatio="none"
+    >
+      <Path d={line + "L298 51L2 51Z"} fill={lilac} />
+      <Path d={line} fill="none" stroke={blue} strokeWidth={3} />
+    </Svg>
+  );
+}
