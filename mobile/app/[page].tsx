@@ -1,3 +1,4 @@
+import { AskButton } from "../AskAero";
 import React from "react";
 import {
   View,
@@ -351,64 +352,68 @@ export default function Page() {
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <ScrollView
-          ref={scroll}
-          key={page}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{
-            flexGrow: 1,
-            width: "100%",
-            maxWidth: 610,
-            alignSelf: "center",
-            paddingHorizontal: 20,
-            paddingVertical: 16,
-            gap: 17,
-          }}
-        >
-          {!main && page !== "Welcome" && router.canGoBack() && (
-            <Tap on={back} style={{ ...row, alignSelf: "flex-start" }}>
-              <I name="arrow-left" />
-              <T>Back</T>
-            </Tap>
-          )}
-          {!!warning && <T>{warning}</T>}
-          {show && (
-            <View style={{ ...row, justifyContent: "space-between" }}>
-              <View style={{ flex: 1 }}>
-                <T size={13} color={blue}>
-                  {demo ? "DEMO · SYNTHETIC WEATHER" : "FORECAST SERVICE"} ·
-                  PREDICTIONS
-                </T>
-                <T size={13} soft>
-                  {d.name} · {user.mode}{" "}
-                  {plan
-                    ? " / " +
-                      clock(time) +
-                      " · " +
-                      (error ? "Cached · " : stale ? "Stale · " : "") +
-                      Math.floor(age / 60000) +
-                      " min ago"
-                    : ""}
-                </T>
-              </View>
-              <Tap
-                label="Refresh plan"
-                style={{ width: 44, alignItems: "center" }}
-                on={() => refresh()}
-              >
-                <I name="refresh-cw" size={18} />
+        <View style={{ flex: 1 }}>
+          <ScrollView
+            ref={scroll}
+            key={page}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{
+              flexGrow: 1,
+              width: "100%",
+              maxWidth: 610,
+              alignSelf: "center",
+              paddingHorizontal: 20,
+              paddingVertical: 16,
+              paddingBottom: main ? 92 : 16,
+              gap: 17,
+            }}
+          >
+            {!main && page !== "Welcome" && router.canGoBack() && (
+              <Tap on={back} style={{ ...row, alignSelf: "flex-start" }}>
+                <I name="arrow-left" />
+                <T>Back</T>
               </Tap>
-            </View>
-          )}
-          {show && plan && error && (
-            <Tap on={refresh}>
-              <T>Refresh failed · {error} Tap to retry.</T>
-            </Tap>
-          )}
-          <Content
-            reset={() => scroll.current?.scrollTo({ y: 0, animated: false })}
-          />
-        </ScrollView>
+            )}
+            {!!warning && <T>{warning}</T>}
+            {show && (
+              <View style={{ ...row, justifyContent: "space-between" }}>
+                <View style={{ flex: 1 }}>
+                  <T size={13} color={blue}>
+                    {demo ? "DEMO · SYNTHETIC WEATHER" : "FORECAST SERVICE"} ·
+                    PREDICTIONS
+                  </T>
+                  <T size={13} soft>
+                    {d.name} · {user.mode}{" "}
+                    {plan
+                      ? " / " +
+                        clock(time) +
+                        " · " +
+                        (error ? "Cached · " : stale ? "Stale · " : "") +
+                        Math.floor(age / 60000) +
+                        " min ago"
+                      : ""}
+                  </T>
+                </View>
+                <Tap
+                  label="Refresh plan"
+                  style={{ width: 44, alignItems: "center" }}
+                  on={() => refresh()}
+                >
+                  <I name="refresh-cw" size={18} />
+                </Tap>
+              </View>
+            )}
+            {show && plan && error && (
+              <Tap on={refresh}>
+                <T>Refresh failed · {error} Tap to retry.</T>
+              </Tap>
+            )}
+            <Content
+              reset={() => scroll.current?.scrollTo({ y: 0, animated: false })}
+            />
+          </ScrollView>
+          {main && d && <AskButton />}
+        </View>
         {main && (
           <View
             style={{ ...row, borderTopWidth: 2, paddingVertical: 7, gap: 0 }}

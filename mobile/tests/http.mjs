@@ -42,6 +42,74 @@ test(
       if (mode === "Balanced") balanced = s;
       console.log(mode, p.actions.length, p.metrics.cost);
     }
+
+    const { createAssistant } = await import("../aeroAssistant.ts");
+    const calls = [];
+    const bot = createAssistant({
+      request,
+      post: async (path, body, signal) => {
+        calls.push({ path, body });
+        return post(path, body, signal);
+      },
+    });
+    const context = {
+      d: defaults,
+      plan: balanced.plan,
+      forecast: balanced.forecast,
+      mode: "Balanced",
+      demo: true,
+      stale: false,
+    };
+    const ask = (q, prev, c = context) =>
+      bot.answer(q, c, prev, new AbortController().signal);
+    assert.equal(
+      (await ask("Should I open my window right now?")).topic,
+      "window",
+    );
+    assert.equal((await ask("Why is my room getting stuffy?")).topic, "co2");
+    assert.equal(
+      (await ask("How can I save electricity tonight?")).topic,
+      "energy",
+    );
+    assert.equal(
+      (await ask("When is the best time to ventilate?")).topic,
+      "window",
+    );
+    assert.equal((await ask("How sure are you?")).topic, "confidence");
+    assert.match((await ask("Why?", "window")).text, /ppm/);
+    const people = await ask(
+      "What happens if three more people enter my room?",
+    );
+    assert.match(people.text, /2 → 5 occupants/);
+    assert.deepEqual(
+      calls.map((x) => x.body.room.occupants),
+      [2, 5],
+    );
+    assert.deepEqual(calls[0].body.actions, calls[1].body.actions);
+    assert.equal(defaults.people, "2");
+    assert.match(
+      (await ask("What about 4 total?", people.topic)).text,
+      /2 → 4 occupants/,
+    );
+    assert.match(
+      (await ask("What if I open a window for 30 minutes?", people.topic)).text,
+      /30 min/,
+    );
+    assert.match((await ask("Recalculate Cleanest")).text, /Cleanest preview/);
+    assert.equal(calls.at(-1).body.recommendation, "cleanest");
+    assert.equal(calls.filter((x) => x.path === "simulate").length, 6);
+    assert.match(
+      (await ask("Open window?", undefined, { ...context, stale: true })).text,
+      /stale/,
+    );
+    assert.match(
+      (await ask("Open window?", undefined, { ...context, plan: undefined }))
+        .text,
+      /forecast first/,
+    );
+    assert.match((await ask("What if 55 more people join?")).text, /0–50/);
+    assert.equal(calls.length, 7);
+    console.log("Assistant verified", people.text);
     const changed = await calculate(
       { ...defaults, people: "5" },
       "Balanced",

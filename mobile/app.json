@@ -4,11 +4,16 @@
     "slug": "aeroguard",
     "scheme": "aeroguard",
     "plugins": [
-      "expo-router"
+      "expo-router",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Allow AeroGuard to hear your question when you tap the microphone.",
+          "speechRecognitionPermission": "Allow AeroGuard to turn spoken questions into editable text."
+        }
+      ]
     ],
     "backgroundColor": "#F8F5ED",
-    "ios": {
-      "supportsTablet": true
-    }
+    "ios": { "supportsTablet": true }
   }
 }
