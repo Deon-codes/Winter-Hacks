@@ -54,7 +54,8 @@ export class LambdasConstruct extends Construct {
 
     // Shared Lambda code asset (from workspace root, excluding infrastructure/cdk-ts)
     // Use path.resolve to compute workspace root relative to this file
-    const lambdaCode = lambda.Code.fromAsset(path.resolve(__dirname, '../../..'), {
+    // __dirname is infrastructure/cdk-ts/lib/constructs, so ../../../.. gets to workspace root
+    const lambdaCode = lambda.Code.fromAsset(path.resolve(__dirname, '../../../..'), {
       followSymlinks: cdk.SymlinkFollowMode.NEVER,
       exclude: [
         'infrastructure/cdk-ts',
