@@ -93,12 +93,9 @@ function Content({ reset }: { reset: () => void }) {
             </View>
           </Card>
         </Tap>
-                <B title={d.name + " · Manage rooms"} on={() => go("Rooms")} />
-
+        <B title={d.name + " · Manage rooms"} on={() => go("Rooms")} />
         <B title="Affordable solutions" on={() => go("Affordable")} />
-
         <T size={22}>Settings</T>
-
         <ModeSelect />
         <Pick
           list={["Forecast service", "Demo weather"]}
@@ -217,7 +214,16 @@ function Content({ reset }: { reset: () => void }) {
     case "Predict":
       return <Impact initial={Number(metric)} />;
     case "Plan":
-      return <Journey />;
+      return (
+        <>
+          <Journey />
+          <B
+            bg={paper}
+            title="Improve air without buying anything"
+            on={() => go("Affordable")}
+          />
+        </>
+      );
     case "Compare":
       return (
         <>
