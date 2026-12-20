@@ -9,3 +9,4 @@ pythermalcomfort>=4.0
 # Backend-specific dependencies (Member 3)
 timezonefinder>=6.0
 boto3>=1.34.0
+requests>=2.31.0

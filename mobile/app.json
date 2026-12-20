@@ -13,7 +13,12 @@
           "speechRecognitionPermission": "Allow Fresco to turn spoken questions into editable text."
         }
       ],
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "aero-plan"
+        }
+      ],
       [
         "expo-location",
         {
@@ -22,6 +27,9 @@
       ]
     ],
     "backgroundColor": "#F8F5ED",
+    "android": {
+      "package": "com.deoncodes.fresco"
+    },
     "ios": {
       "supportsTablet": true
     }

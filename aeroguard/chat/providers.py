@@ -37,6 +37,103 @@ class LLMProvider(Protocol):
         ...
 
 
+class GrokProvider:
+    """Grok (xAI) API adapter using OpenAI-compatible chat completions endpoint."""
+
+    name = "xai_grok"
+
+    def __init__(
+        self,
+        api_key: str,
+        *,
+        model: str = "grok-beta",
+        base_url: str = "https://api.x.ai/v1",
+        max_tokens: int = 450,
+        temperature: float = 0.2,
+        timeout: int = 30,
+    ) -> None:
+        if not api_key.strip():
+            raise ValueError("api_key is required")
+        self.api_key = api_key
+        self.model = model
+        self.base_url = base_url.rstrip("/")
+        self.max_tokens = max_tokens
+        self.temperature = temperature
+        self.timeout = timeout
+
+    def generate(
+        self,
+        *,
+        system: str,
+        context_json: str,
+        history: list[dict[str, str]],
+        question: str,
+    ) -> str:
+        """Call Grok API with OpenAI-compatible chat completions endpoint."""
+        try:
+            import requests  # lazy import: optional dependency
+        except ImportError as exc:  # pragma: no cover
+            raise ProviderUnavailable("requests library is not installed") from exc
+
+        messages: list[dict[str, Any]] = [{"role": "system", "content": system}]
+        for item in history[-8:]:
+            role = "user" if item.get("role") == "user" else "assistant"
+            content = str(item.get("content", ""))[:2000]
+            if content.strip():
+                messages.append({"role": role, "content": content})
+
+        messages.append(
+            {
+                "role": "user",
+                "content": (
+                    "VALIDATED AEROGUARD CONTEXT (JSON):\n"
+                    + context_json
+                    + "\n\nUSER QUESTION:\n"
+                    + question
+                ),
+            }
+        )
+
+        try:
+            response = requests.post(
+                f"{self.base_url}/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {self.api_key}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "model": self.model,
+                    "messages": messages,
+                    "max_tokens": self.max_tokens,
+                    "temperature": self.temperature,
+                },
+                timeout=self.timeout,
+            )
+            response.raise_for_status()
+            data = response.json()
+            text = (
+                data.get("choices", [{}])[0]
+                .get("message", {})
+                .get("content", "")
+                .strip()
+            )
+        except requests.exceptions.Timeout as exc:
+            raise ProviderUnavailable("Grok API request timed out") from exc
+        except requests.exceptions.HTTPError as exc:
+            status = exc.response.status_code if hasattr(exc, "response") else "unknown"
+            raise ProviderUnavailable(f"Grok API HTTP error: {status}") from exc
+        except requests.exceptions.RequestException as exc:
+            raise ProviderUnavailable(f"Grok API request failed: {type(exc).__name__}") from exc
+        except (KeyError, IndexError, ValueError) as exc:
+            raise ProviderUnavailable("Grok API returned invalid JSON") from exc
+        except Exception as exc:  # noqa: BLE001 - provider boundary
+            raise ProviderUnavailable(f"Grok API call failed: {type(exc).__name__}") from exc
+
+        if not text:
+            raise ProviderUnavailable("Grok returned an empty answer")
+        return text
+
+
 class BedrockProvider:
     """Bedrock Converse adapter. Disabled unless explicitly configured."""
 
@@ -129,11 +226,75 @@ def _load_root_env() -> None:
             os.environ.setdefault(key, value)
 
 
+def _get_secret_from_aws(secret_id: str) -> str:
+    """Retrieve secret from AWS Secrets Manager.
+    
+    Args:
+        secret_id: ARN or name of the secret
+        
+    Returns:
+        The secret string value
+        
+    Raises:
+        ProviderUnavailable: If secret cannot be retrieved
+    """
+    try:
+        import boto3  # lazy import
+        import json as json_module
+    except ImportError as exc:  # pragma: no cover
+        raise ProviderUnavailable("boto3 is not installed") from exc
+    
+    try:
+        client = boto3.client("secretsmanager", region_name=os.environ.get("AWS_REGION", "ap-south-1"))
+        response = client.get_secret_value(SecretId=secret_id)
+        secret_string = response.get("SecretString", "")
+        
+        # Try to parse as JSON first (in case it's {"api_key": "..."})
+        try:
+            secret_data = json_module.loads(secret_string)
+            if isinstance(secret_data, dict) and "api_key" in secret_data:
+                return str(secret_data["api_key"])
+            return secret_string
+        except (json_module.JSONDecodeError, ValueError):
+            # Not JSON, return as-is
+            return secret_string
+    except Exception as exc:  # noqa: BLE001 - provider boundary
+        raise ProviderUnavailable(f"Failed to retrieve secret {secret_id}: {type(exc).__name__}") from exc
+
+
 def resolve_provider() -> LLMProvider | None:
-    """Return the configured provider, or ``None`` for the grounded responder."""
+    """Return the configured provider, or ``None`` for the grounded responder.
+    
+    Provider priority (first available):
+    1. Grok (xAI) - if AEROGUARD_GROK_API_KEY or AEROGUARD_GROK_API_KEY_SECRET set
+    2. Bedrock (AWS) - if AEROGUARD_BEDROCK_MODEL_ID set
+    3. None (grounded responder fallback)
+    
+    Setting AEROGUARD_DISABLE_LLM=true forces grounded responder only.
+    """
     _load_root_env()
     if os.environ.get("AEROGUARD_DISABLE_LLM", "").strip().lower() in ("1", "true", "yes"):
         return None
+    
+    # Priority 1: Grok
+    grok_api_key = os.environ.get("AEROGUARD_GROK_API_KEY", "").strip()
+    grok_secret_id = os.environ.get("AEROGUARD_GROK_API_KEY_SECRET", "").strip()
+    
+    if grok_secret_id:
+        try:
+            grok_api_key = _get_secret_from_aws(grok_secret_id)
+        except ProviderUnavailable:
+            # Secret retrieval failed, fall through to next provider
+            pass
+    
+    if grok_api_key:
+        return GrokProvider(
+            grok_api_key,
+            model=os.environ.get("AEROGUARD_GROK_MODEL", "grok-beta"),
+            base_url=os.environ.get("AEROGUARD_GROK_BASE_URL", "https://api.x.ai/v1"),
+        )
+    
+    # Priority 2: Bedrock
     model_id = os.environ.get("AEROGUARD_BEDROCK_MODEL_ID", "").strip()
     if not model_id:
         return None

@@ -18,7 +18,9 @@ export async function authorize() {
     if (Platform.OS === "android")
       await N.setNotificationChannelAsync(channel, {
         name: "Room reminders",
-        importance: N.AndroidImportance.DEFAULT,
+        importance: N.AndroidImportance.HIGH,
+        vibrationPattern: [0, 250, 200, 250],
+        lightColor: "#494FE4",
       });
     const state = await N.getPermissionsAsync();
     if (
@@ -51,7 +53,11 @@ export async function sendTestNotification(): Promise<"sent" | "unsupported" | "
       body: "Notifications are working on this device.",
       data: { page: "Plan" },
     },
-    trigger: null,
+    trigger: {
+      type: N.SchedulableTriggerInputTypes.DATE,
+      date: new Date(Date.now() + 1000),
+      channelId: channel,
+    },
   });
   return "sent";
 }

@@ -34,3 +34,5 @@ infrastructure/cdk-ts/lib/*.d.ts
 # Mobile build artifacts
 *.apk
 *.aab
+mobile/android/
+mobile/ios/

@@ -161,5 +161,33 @@ export class ApiConstruct extends Construct {
       methods: [apigwv2.HttpMethod.POST],
       integration: scientificIntegration,
     });
+
+    // Intelligence routes (affordability, solutions, preferences)
+    // Added by Member 3 (Deon) for personalization and affordable solutions features
+    this.httpApi.addRoutes({
+      path: '/solutions',
+      methods: [apigwv2.HttpMethod.GET],
+      integration: scientificIntegration,
+    });
+    this.httpApi.addRoutes({
+      path: '/solutions/recommended',
+      methods: [apigwv2.HttpMethod.GET],
+      integration: scientificIntegration,
+    });
+    this.httpApi.addRoutes({
+      path: '/solutions/{id}',
+      methods: [apigwv2.HttpMethod.GET],
+      integration: scientificIntegration,
+    });
+    this.httpApi.addRoutes({
+      path: '/preferences',
+      methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.PUT],
+      integration: scientificIntegration,
+    });
+    this.httpApi.addRoutes({
+      path: '/simulate/affordability',
+      methods: [apigwv2.HttpMethod.POST],
+      integration: scientificIntegration,
+    });
   }
 }
