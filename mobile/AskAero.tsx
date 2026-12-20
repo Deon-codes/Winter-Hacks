@@ -33,6 +33,7 @@ const openChat = createContext(() => {});
 const suggestions = [
   "Open my window now?",
   "Why is it stuffy?",
+  "Can I improve my air without buying anything?",
   "Save electricity tonight",
   "What if 3 more people enter?",
   "Best time to ventilate?",
@@ -273,7 +274,15 @@ function Conversation({ open, close }: { open: boolean; close: () => void }) {
     try {
       const response = await assistant.answer(
         q,
-        { d, plan, forecast, mode: user.mode, stale, demo },
+        {
+          d,
+          plan,
+          forecast,
+          mode: user.mode,
+          stale,
+          demo,
+          afford: user.afford,
+        },
         topic.current,
         controller.signal,
       );

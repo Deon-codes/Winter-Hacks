@@ -124,6 +124,98 @@ export function room(d: Draft) {
   };
 }
 export const modes = ["Cheapest", "Balanced", "Cleanest"] as const;
+export type Preferences = {
+  noSpend: boolean;
+  budget: string;
+  currency: string;
+  hasFan: boolean | null;
+  hasExhaust: boolean | null;
+  ownsPurifier: boolean | null;
+  willing: boolean | null;
+};
+export const affordabilityDefaults: Preferences = {
+  noSpend: false,
+  budget: "",
+  currency: "INR",
+  hasFan: null,
+  hasExhaust: null,
+  ownsPurifier: null,
+  willing: null,
+};
+export function equipment(p: Preferences) {
+  return [
+    ...(p.hasFan ? ["fan"] : []),
+    ...(p.hasExhaust ? ["exhaust_fan"] : []),
+    ...(p.ownsPurifier ? ["purifier"] : []),
+    "window",
+  ];
+}
+export type Solution = {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  country: string;
+  estimated_upfront_cost: number | null;
+  currency: string;
+  cost_basis: string;
+  cost_note: string | null;
+  requires_purchase: boolean;
+  required_equipment: string[];
+  required_materials: string[];
+  difficulty: string;
+  applicable_room_types: string[];
+  pollutants_addressed: string[];
+  mechanism: string;
+  maintenance: string;
+  limitations: string[];
+  safety_considerations: string[];
+  source_name: string;
+  source_url: string;
+  evidence_level: string;
+  review_status: string;
+};
+export function costLabel(s: Solution) {
+  if (s.estimated_upfront_cost == null)
+    return "Price not verified";
+  const amount =
+    s.estimated_upfront_cost === 0
+      ? "No upfront cost"
+      : s.estimated_upfront_cost + " " + s.currency;
+  return s.cost_basis === "manufacturing_reported"
+    ? amount + " · reported manufacturing cost"
+    : amount;
+}
+export const evidenceLabels: Record<string, string> = {
+  research_supported: "Research or government guidance",
+  independently_tested: "Independently tested",
+  project_reported: "Project-reported only",
+  unverified: "Unverified",
+};
+export async function solutions(
+  p: Preferences,
+  signal?: AbortSignal,
+): Promise<Solution[]> {
+  if (!base) throw Error("Set EXPO_PUBLIC_API_URL and restart Expo.");
+  const budget = p.noSpend ? "0" : p.budget.trim();
+  const query = new URLSearchParams({
+    zero_spend: String(p.noSpend || budget === "0"),
+    currency: p.currency,
+    equipment: equipment(p).join(","),
+    ...(budget ? { budget } : {}),
+  });
+  const data = await json(base + "/solutions?" + query.toString(), undefined, signal);
+  const list = Array.isArray(data?.solutions) ? data.solutions : null;
+  if (!list) throw Error("Invalid solutions response.");
+  return list.filter(
+    (s: Partial<Solution>) =>
+      !!s &&
+      typeof s.id === "string" &&
+      typeof s.name === "string" &&
+      typeof s.source_url === "string" &&
+      s.review_status === "approved",
+  ) as Solution[];
+}
 export type Mode = (typeof modes)[number];
 export type Action = {
   type: "window" | "heater" | "purifier";

@@ -28,6 +28,7 @@ from aeroguard.api.serialisation import (
     api_gateway_response,
     error_body,
     jsonable,
+    normalise_path,
     parse_event,
 )
 from aeroguard.config import Settings, get_logger
@@ -204,13 +205,40 @@ def validate_engine(request: ValidateRequest, settings: Settings | None = None) 
     return ValidateResponse.model_validate(payload)
 
 
+def _request_path(event: Any) -> str:
+    """Return the normalised full route plus query string for additive routes."""
+    if not isinstance(event, dict):
+        return ""
+    raw = event.get("path") or event.get("rawPath") or event.get("route") or ""
+    if not isinstance(raw, str):
+        return ""
+    base = normalise_path(raw)
+    query = raw.partition("?")[2]
+    params = event.get("queryStringParameters")
+    if not query and isinstance(params, dict) and params:
+        from urllib.parse import urlencode
+
+        query = urlencode({k: v for k, v in params.items() if v is not None})
+    return f"{base}?{query}" if query else base
+
+
 def _dispatch(
     method: str,
     route: str,
     payload: Any,
     *,
     settings: Settings | None,
+    full_path: str | None = None,
 ) -> tuple[int, Any, dict[str, str]]:
+    # Additive intelligence routes (chat, solutions, preferences, affordability).
+    # The dispatcher returns None for every route it does not own, so existing
+    # behaviour below is unchanged.
+    from aeroguard.api.intelligence import dispatch_intelligence
+
+    handled = dispatch_intelligence(method, full_path or route, payload, settings=settings)
+    if handled is not None:
+        return handled
+
     if route == "health":
         if method not in ("GET", "POST"):
             return 405, error_body("method_not_allowed", f"Method {method} is not allowed for /health."), {}
@@ -291,7 +319,13 @@ def lambda_handler(
     )
     try:
         method, route, payload, is_proxy = parse_event(event)
-        status, body, headers = _dispatch(method, route, payload, settings=settings)
+        status, body, headers = _dispatch(
+            method,
+            route,
+            payload,
+            settings=settings,
+            full_path=_request_path(event),
+        )
         duration_ms = (time.perf_counter() - started) * 1000.0
         headers = {**headers, "x-aeroguard-duration-ms": f"{duration_ms:.2f}"}
         if is_proxy:

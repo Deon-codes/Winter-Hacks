@@ -152,7 +152,21 @@ class Forecast(BaseModel):
         has_explicit = self.timestamps is not None
         has_interval = self.start is not None or self.interval_minutes is not None
         if has_explicit and has_interval:
-            raise ValueError("provide either timestamps or start+interval_minutes, not both")
+            # A validated model has its timestamps resolved from start+interval.
+            # Accept that consistent round-trip; reject genuinely conflicting input.
+            consistent = (
+                self.start is not None
+                and self.interval_minutes is not None
+                and self.timestamps
+                == [
+                    self.start + timedelta(minutes=self.interval_minutes * i)
+                    for i in range(len(self.timestamps))
+                ]
+            )
+            if consistent:
+                has_interval = False
+            else:
+                raise ValueError("provide either timestamps or start+interval_minutes, not both")
         if has_explicit:
             assert self.timestamps is not None
             if len(self.timestamps) < 1:

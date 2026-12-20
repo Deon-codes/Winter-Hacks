@@ -1,7 +1,9 @@
-import type { Plan, Draft, Mode, Weather, Metrics } from "./model";
+import type { Plan, Draft, Mode, Weather, Metrics, Preferences, Solution } from "./model";
 import type * as Services from "./model";
 
-type Api = Pick<typeof Services, "post" | "request">;
+type Api = Pick<typeof Services, "post" | "request"> & {
+  solutions?: typeof Services.solutions;
+};
 export type Context = {
   d: Draft;
   mode: Mode;
@@ -9,6 +11,7 @@ export type Context = {
   forecast?: Weather;
   stale: boolean;
   demo: boolean;
+  afford?: Preferences;
 };
 type Topic =
   | "people"
@@ -21,6 +24,7 @@ type Topic =
   | "room"
   | "plan"
   | "outside"
+  | "affordable"
   | "help";
 export type Reply = { text: string; topic: Topic };
 export interface AssistantProvider {
@@ -32,6 +36,23 @@ export interface AssistantProvider {
   ) => Promise<Reply>;
 }
 const fmt = (v: number) => Number(v.toFixed(2));
+const costLabel = (s: Solution) =>
+  s.estimated_upfront_cost == null
+    ? "price not verified"
+    : s.estimated_upfront_cost === 0
+      ? "no upfront cost"
+      : s.estimated_upfront_cost +
+        " " +
+        s.currency +
+        (s.cost_basis === "manufacturing_reported"
+          ? " reported manufacturing cost"
+          : "");
+const evidenceLabels: Record<string, string> = {
+  research_supported: "research or government guidance",
+  independently_tested: "independently tested",
+  project_reported: "project-reported only",
+  unverified: "unverified",
+};
 const stamp = (t: number | string) => {
   const d = new Date(t);
   return [d.getHours(), d.getMinutes()]
@@ -131,6 +152,84 @@ export function createAssistant(api: Api): AssistantProvider {
       const i = Math.max(0, Math.floor((now - start) / 900000)),
         hour = Math.floor(i / 4);
       const co = p.predicted.co2_ppm;
+      const affordable =
+        /afford|without buying|no.?(purchase|spend)|budget|cheap|free|alternative|low.cost|diy|solution/.test(
+          q,
+        ) &&
+        /purif|filter|buy|purchase|spend|budget|free|cheap|alternative|solution|air clean/.test(
+          q,
+        );
+      if (affordable) {
+        const prefs = c.afford;
+        const { recommendation: _mode, ...base } = api.request(d, f, mode);
+        let saved = "";
+        try {
+          const bare = await api.post(
+            "simulate",
+            {
+              ...base,
+              room: { ...base.room, purifier: null },
+              // The purifier does not exist in this scenario, so its action
+              // must not be sent either.
+              actions: p.actions.filter((a) => a.type !== "purifier"),
+              horizon_hours: 24,
+            },
+            signal,
+          );
+          saved =
+            "With the same actions and no purifier, the estimate is " +
+            fmt(bare.metrics.hours_co2_above_1000) +
+            " h above 1,000 ppm CO₂ (same as now), PM2.5 " +
+            fmt(p.metrics.mean_pm25_occupied) +
+            " → " +
+            fmt(bare.metrics.mean_pm25_occupied) +
+            " µg/m³ and energy " +
+            fmt(p.metrics.energy_kwh) +
+            " → " +
+            fmt(bare.metrics.energy_kwh) +
+            " kWh. ";
+        } catch {
+          return reply(
+            "affordable",
+            "I could not verify a no-purchase estimate right now. Your current plan uses " +
+              costs(p.metrics) +
+              ". Try again when connected.",
+          );
+        }
+        let options: Solution[] = [];
+        if (api.solutions && prefs) {
+          try {
+            options = await api.solutions(prefs, signal);
+          } catch {
+            options = [];
+          }
+        }
+        const own = prefs
+          ? prefs.ownsPurifier === null || prefs.ownsPurifier === undefined
+            ? "I do not know whether you own a purifier; you can set that in Affordable solutions."
+            : prefs.ownsPurifier
+              ? "Your purifier is kept in your current setup."
+              : "You do not own a purifier, so none is simulated."
+          : "Affordability preferences are not set yet.";
+        const pick = options[0];
+        const suggestion = pick
+          ? "An approved low-cost option is " +
+            pick.name +
+            " (" +
+            costLabel(pick) +
+            ", " +
+            (evidenceLabels[pick.evidence_level] ?? pick.evidence_level) +
+            "). It filters particles only, not CO₂."
+          : "No approved low-cost option matches your current answers. I will not invent one.";
+        return reply(
+          "affordable",
+          own +
+            " " +
+            saved +
+            suggestion +
+            " Open Affordable solutions for details and sources. Estimates only; nothing is saved.",
+        );
+      }
       const outside = () =>
         "Outside at " +
         stamp(start + hour * 3600000) +

@@ -98,6 +98,22 @@ def normalise_route(path: str) -> str:
     return cleaned.split("/")[-1].lower()
 
 
+_STAGE_PREFIXES = {"prod", "dev", "v1", "api", "stage"}
+
+
+def normalise_path(path: str) -> str:
+    """Return the full route without a stage prefix or query string.
+
+    '/prod/solutions/recommended' -> 'solutions/recommended'
+    '/chat/context?x=1' -> 'chat/context'
+    """
+    cleaned = path.split("?")[0].strip("/")
+    parts = [part for part in cleaned.split("/") if part]
+    if parts and parts[0].lower() in _STAGE_PREFIXES:
+        parts = parts[1:]
+    return "/".join(parts).lower()
+
+
 def parse_event(
     event: Any,
 ) -> tuple[str, str, Any, bool]:

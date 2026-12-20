@@ -53,6 +53,19 @@ aeroguard/
     confidence/
         scoring.py         Deterministic confidence score and reasons
         calibration.py     Time-decaying optional station bias correction
+    chat/
+        context.py         Personalised context assembly with provenance
+        responder.py       Grounded answers + numeric-claim validator
+        engine.py          Chat pipeline and request/response models
+        providers.py       Optional Bedrock adapter (disabled by default)
+    affordability/
+        preferences.py     Optional affordability answers and modes
+        scenarios.py       Current / no-purchase / affordable comparison
+    solutions/
+        schema.py          Strict solution record with cost basis and evidence
+        catalog.py         Curated approved low-cost records
+        ranking.py         Explainable ranking and filters
+        ingestion.py       Source allowlist, safety screen, review gate
     baselines/
         strategies.py      Do-nothing, fixed airing, triggered airing, AeroGuard comparison
     validation/
@@ -471,9 +484,13 @@ python -m pytest -q
 python -m pytest -q tests/test_co2.py tests/test_pm25.py tests/test_thermal.py
 ```
 
-The suite contains 115 tests: analytical model checks, benchmark reproduction, property-based tests
-(Hypothesis), simulation/engine tests, optimisation/Pareto/robustness tests, confidence and
-calibration tests, API/Lambda tests, baseline and validation-report tests.
+The suite contains 165 engine tests: analytical model checks, benchmark reproduction, property-based
+tests (Hypothesis), simulation/engine tests, optimisation/Pareto/robustness tests, confidence and
+calibration tests, API/Lambda tests, baseline and validation-report tests, plus the additive
+chat/affordability/solutions and API tests in `tests/test_chat.py`, `tests/test_affordability.py`,
+`tests/test_solutions.py` and `tests/test_intelligence_api.py`. The infrastructure tests are
+documented separately (10 timezone tests currently fail because `timezonefinder` is not installed;
+these failures existed before this work).
 
 ## 9. Running simulations
 
@@ -668,7 +685,30 @@ The bounded shortlist is the main approximation; it is documented in §5.2 and r
 - Replay planning uses a coarser window-start grid by default and perfect daily foresight.
 - Synthetic replay data is not historical weather.
 
-## 16. Reproducibility
+## 16. Personalisation, affordability and solutions (additive)
+
+New modules add a grounded assistant context layer, affordability scenarios that reuse this planner
+(including a no-purchase mode with `purifier = null`), and a curated low-cost solutions library with
+ranking, safety screening and controlled ingestion. They do not change the Room/Plan contracts or
+the existing routes.
+
+```bash
+# list approved low-cost records
+curl "http://127.0.0.1:8765/solutions?zero_spend=true"
+
+# compare current vs no-purchase (deterministic fast mode)
+curl -X POST http://127.0.0.1:8765/simulate/affordability \
+  -H "Content-Type: application/json" \
+  -d @data/sample_affordability_request.json
+```
+
+New routes: `POST /chat`, `POST /chat/context`, `GET /solutions`, `GET /solutions/recommended`,
+`GET /solutions/{id}`, `GET|PUT /preferences`, `POST /simulate/affordability`. See
+[`docs/INTELLIGENCE_AFFORDABILITY.md`](docs/INTELLIGENCE_AFFORDABILITY.md) for interfaces,
+evidence rules, provider status and limitations. The Expo app exposes these through the local
+bridge and the existing design system.
+
+## 17. Reproducibility
 
 - Deterministic seeds: `Settings.seed` (default `20260101`) controls Monte Carlo sampling; the
   replay synthetic generator uses `--seed` (default `12345`).

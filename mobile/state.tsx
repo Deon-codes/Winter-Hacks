@@ -8,6 +8,8 @@ import {
   Snapshot,
   Draft,
   Mode,
+  Preferences,
+  affordabilityDefaults,
   interval,
 } from "./model";
 export type Profile = {
@@ -18,6 +20,7 @@ export type Profile = {
   mode: Mode;
   alerts: boolean;
   signed: boolean;
+  afford: Preferences;
 };
 export const empty: Profile = {
   name: "Guest",
@@ -27,6 +30,7 @@ export const empty: Profile = {
   mode: "Balanced",
   alerts: true,
   signed: false,
+  afford: affordabilityDefaults,
 };
 function useStore() {
   const [user, set] = useState(empty),
@@ -119,7 +123,13 @@ function useStore() {
   useEffect(() => {
     Storage.getItem("aero1")
       .then((v) => {
-        if (v) set(JSON.parse(v));
+        if (!v) return;
+        const saved = JSON.parse(v);
+        set({
+          ...empty,
+          ...saved,
+          afford: { ...affordabilityDefaults, ...(saved.afford ?? {}) },
+        });
       })
       .catch(() => warn("Could not restore profile"))
       .finally(() => start(true));

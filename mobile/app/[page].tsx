@@ -37,6 +37,7 @@ import {
 import { Forecast, clock } from "../forecast";
 import { useApp } from "../state";
 import { Simulator, Validation } from "../tools";
+import { Affordable } from "../affordable";
 import { modes } from "../model";
 const tabs = ["Home", "Predict", "Plan", "Insights", "Space"];
 const icons: Icon[] = ["home", "activity", "calendar", "bar-chart-2", "user"];
@@ -90,6 +91,7 @@ function Content({ reset }: { reset: () => void }) {
           </Card>
         </Tap>
         <B title={d.name + " · Manage rooms"} on={() => go("Rooms")} />
+        <B title="Affordable solutions" on={() => go("Affordable")} />
         <T size={22}>Preferences</T>
         <ModeSelect />
         <Pick
@@ -168,6 +170,7 @@ function Content({ reset }: { reset: () => void }) {
       </>
     );
   if (page === "Validation") return <Validation />;
+  if (page === "Affordable") return <Affordable />;
 
   if (!p)
     return error ? (
@@ -219,6 +222,11 @@ function Content({ reset }: { reset: () => void }) {
           </View>
           <Timeline actions={actions} />
           <B title="What-if simulator" on={() => go("Simulator")} />
+          <B
+            bg={paper}
+            title="Improve air without buying anything"
+            on={() => go("Affordable")}
+          />
         </>
       );
     case "Compare":

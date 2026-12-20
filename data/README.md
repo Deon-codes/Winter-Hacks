@@ -9,6 +9,7 @@ not real weather observations and not measurements of any real room.
 | `sample_forecast.json` | Example outdoor forecast using `start` + `interval_minutes` + arrays. |
 | `sample_plan_request.json` | Full `POST /plan` (or `PlanRequest`) payload with 200 Monte Carlo samples. |
 | `sample_simulate_request.json` | Full `POST /simulate` payload with actions and comfort evaluation. |
+| `sample_affordability_request.json` | Full `POST /simulate/affordability` payload: current vs no-purchase comparison with a zero budget. |
 
 ## Replay dataset format
 

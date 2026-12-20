@@ -55,7 +55,21 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         url = urlsplit(self.path)
         if url.path != "/forecast":
-            return self.send_error(404)
+            if not (url.path.startswith("/solutions") or url.path == "/preferences"):
+                return self.send_error(404)
+            response = lambda_handler({
+                "httpMethod": "GET",
+                "path": self.path,
+                "queryStringParameters": {k: v[0] for k, v in parse_qs(url.query).items()},
+                "body": None,
+            })
+            payload = response["body"].encode("utf-8")
+            self.send_response(response["statusCode"])
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
         try:
             body, status = forecast(url.query), 200
         except (KeyError, ValueError):
@@ -74,14 +88,23 @@ class Handler(BaseHTTPRequestHandler):
 
 
     def do_POST(self):
-        if self.path not in ("/plan", "/simulate", "/validate"):
+        path = urlsplit(self.path).path
+        if path not in (
+            "/plan",
+            "/simulate",
+            "/validate",
+            "/chat",
+            "/chat/context",
+            "/simulate/affordability",
+            "/preferences",
+        ):
             return self.send_error(404)
         size = int(self.headers.get("Content-Length", 0))
         if not 0 < size <= 1024 * 1024:
             return self.send_error(400)
         response = lambda_handler({
             "httpMethod": "POST",
-            "path": self.path,
+            "path": path,
             "body": self.rfile.read(size).decode("utf-8"),
         })
         payload = response["body"].encode("utf-8")
