@@ -1,6 +1,14 @@
-import React, { useState } from "react";
-import { View, Alert } from "react-native";
+import React, { useRef, useState } from "react";
+import {
+  View,
+  Alert,
+  Animated,
+  Easing,
+  Pressable,
+  ActivityIndicator,
+} from "react-native";
 import { router } from "expo-router";
+import * as Location from "expo-location";
 import {
   T,
   B,
@@ -9,12 +17,15 @@ import {
   Tap,
   Aero,
   Card,
+  I,
   lilac,
   blue,
+  edge,
   row,
   ink,
   paper,
 } from "./ui";
+import { useQuiet, tick } from "./forecastMotion";
 import { useApp, empty } from "./state";
 import {
   defaults,
@@ -168,12 +179,137 @@ export function Setup({
     [i, step] = useState(0),
     [error, fail] = useState("");
   const end = i === steps.length;
+  // Stacked-card motion. Reuses the app's reduced-motion hook.
+  const quiet = useQuiet(),
+    [direction, setDirection] = useState<1 | -1>(1),
+    [cardWidth, setCardWidth] = useState(320),
+    slide = useRef(new Animated.Value(0)).current,
+    rise = useRef(new Animated.Value(1)).current,
+    prog = useRef(new Animated.Value(0)).current,
+    busy = useRef(false);
+  // Current-location state. The existing lat/lon fields stay the source of truth.
+  const [locating, setLocating] = useState(false),
+    [loc, setLoc] = useState<{
+      status: "idle" | "success" | "error";
+      message: string;
+    }>({ status: "idle", message: "" });
+  const locatingRef = useRef(false),
+    draftRef = useRef(draft);
+  draftRef.current = draft;
   function move(j: number) {
+    if (j === i || j < 0 || j > steps.length || busy.current) return;
     fail("");
-    step(j);
-    reset();
+    setLoc({ status: "idle", message: "" });
+    const dir: 1 | -1 = j > i ? 1 : -1;
+    if (quiet) {
+      step(j);
+      reset();
+      prog.setValue(j);
+      return;
+    }
+    busy.current = true;
+    setDirection(dir);
+    tick();
+    slide.setValue(0);
+    rise.setValue(1);
+    Animated.parallel([
+      Animated.timing(slide, {
+        toValue: 1,
+        duration: 170,
+        easing: Easing.in(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(prog, {
+        toValue: j,
+        duration: 420,
+        useNativeDriver: false,
+      }),
+    ]).start(() => {
+      step(j);
+      reset();
+      setLoc({ status: "idle", message: "" });
+      slide.setValue(0);
+      rise.setValue(0);
+      Animated.timing(rise, {
+        toValue: 1,
+        duration: 250,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }).start(() => {
+        busy.current = false;
+      });
+    });
+  }
+  function useDelhi() {
+    set({ ...draft, lat: defaults.lat, lon: defaults.lon });
+    setLoc({ status: "idle", message: "" });
+  }
+  const fmt = (v: number) =>
+    v.toFixed(5).replace(/0+$/, "").replace(/\.$/, "") || "0";
+  async function locate() {
+    if (locatingRef.current) return;
+    locatingRef.current = true;
+    setLocating(true);
+    setLoc({ status: "idle", message: "" });
+    const start = { lat: draftRef.current.lat, lon: draftRef.current.lon };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      if (!(await Location.hasServicesEnabledAsync())) {
+        setLoc({
+          status: "error",
+          message:
+            "Location services are off. Turn them on or enter coordinates manually.",
+        });
+        return;
+      }
+      let perm = await Location.getForegroundPermissionsAsync();
+      if (perm.status !== "granted")
+        perm = await Location.requestForegroundPermissionsAsync();
+      if (perm.status !== "granted") {
+        setLoc({
+          status: "error",
+          message:
+            "Location permission was denied. You can still enter coordinates manually.",
+        });
+        return;
+      }
+      const pos = await Promise.race([
+        Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+        }),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error("timeout")), 15000);
+        }),
+      ]);
+      if (
+        draftRef.current.lat !== start.lat ||
+        draftRef.current.lon !== start.lon
+      ) {
+        setLoc({ status: "idle", message: "Your manual coordinates were kept." });
+        return;
+      }
+      set({
+        ...draftRef.current,
+        lat: fmt(pos.coords.latitude),
+        lon: fmt(pos.coords.longitude),
+      });
+      setLoc({ status: "success", message: "Location detected ✓" });
+    } catch (e) {
+      setLoc({
+        status: "error",
+        message:
+          e instanceof Error && e.message === "timeout"
+            ? "Location request timed out. Try again or enter coordinates manually."
+            : "Could not get your location. Try again or enter coordinates manually.",
+      });
+    } finally {
+      if (timer) clearTimeout(timer);
+      locatingRef.current = false;
+      setLocating(false);
+    }
   }
   function next() {
+    if (busy.current) return;
     if (!end) {
       const msg = validate(draft, i);
       if (msg) return fail(msg);
@@ -196,92 +332,243 @@ export function Setup({
     if (router.canDismiss()) router.dismissAll();
     router.replace("/Home");
   }
+  const exitX = Animated.multiply(slide, direction * cardWidth * 0.5),
+    exitScale = slide.interpolate({
+      inputRange: [0, 1],
+      outputRange: [1, 0.95],
+    }),
+    exitOpacity = slide.interpolate({
+      inputRange: [0, 0.85, 1],
+      outputRange: [1, 0.35, 0],
+    }),
+    enterY = rise.interpolate({
+      inputRange: [0, 1],
+      outputRange: [20, 0],
+    }),
+    enterScale = rise.interpolate({
+      inputRange: [0, 1],
+      outputRange: [0.94, 1],
+    }),
+    enterOpacity = rise.interpolate({
+      inputRange: [0, 0.3, 1],
+      outputRange: [0, 0.75, 1],
+    }),
+    // 0 at rest, +1 when the active card exits, -1 when the next card rises.
+    tilt = Animated.add(slide, Animated.subtract(rise, 1)).interpolate({
+      inputRange: [-1, 0, 1],
+      outputRange: [
+        `${-1.5 * direction}deg`,
+        "0deg",
+        `${direction * 5}deg`,
+      ],
+    });
   return (
-    <>
-      <View style={row}>
-        <View style={{ flex: 1 }}>
-          <T color={blue}>ROOM SETUP / {i + 1} OF 10</T>
-          <T size={33}>{end ? "All set?" : steps[i][0]}</T>
-        </View>
-        <View style={{ width: 94, height: 90 }}>
-          <Aero mood={end ? 1 : 0} />
-        </View>
-      </View>
-      <View style={{ height: 8, backgroundColor: lilac, borderRadius: 8 }}>
+    <View
+      style={{
+        overflow: "hidden",
+        marginHorizontal: -8,
+        paddingHorizontal: 8,
+        paddingTop: 6,
+        paddingBottom: 24,
+      }}
+    >
+      <View
+        style={{ position: "relative" }}
+        onLayout={(e) => setCardWidth(e.nativeEvent.layout.width)}
+      >
         <View
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
           style={{
-            backgroundColor: blue,
-            height: 8,
-            width: ((i + 1) * 10 + "%") as `${number}%`,
-            borderRadius: 8,
+            position: "absolute",
+            top: 0,
+            bottom: 0,
+            left: 6,
+            right: 6,
+            borderRadius: 24,
+            borderWidth: 2,
+            borderColor: ink,
+            backgroundColor: "#E9E4D8",
+            transform: [
+              { translateY: 17 },
+              { rotate: "1.8deg" },
+              { scale: 0.93 },
+            ],
           }}
         />
-      </View>
-      {i === 0 && (
-        <>
-          <T soft>
-            Enter coordinates in decimal degrees. Weather uses these coordinates
-            in forecast service mode.
-          </T>
-          <Tap
-            on={() => set({ ...draft, lat: defaults.lat, lon: defaults.lon })}
-          >
-            <T color={blue}>Use sample location · Delhi ↗</T>
-          </Tap>
-        </>
-      )}
-      {end ? (
-        <>
-          <Card bg={lilac}>
-            <T size={25}>
-              {draft.name} · {room(draft).volume_m3.toFixed(1)} m³
-            </T>
-          </Card>
-          {steps.map(([s, fields], j) => (
-            <Tap key={s} on={() => move(j)}>
-              <T>{s} ↗</T>
+        <View
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{
+            position: "absolute",
+            top: 0,
+            bottom: 0,
+            left: 0,
+            right: 0,
+            borderRadius: 24,
+            borderWidth: 2,
+            borderColor: ink,
+            backgroundColor: "#EFEADF",
+            transform: [
+              { translateY: 9 },
+              { rotate: "-1.5deg" },
+              { scale: 0.965 },
+            ],
+          }}
+        />
+        <Animated.View
+          style={{
+            borderWidth: 2,
+            borderColor: ink,
+            borderRadius: 24,
+            backgroundColor: paper,
+            padding: 18,
+            gap: 15,
+            shadowColor: ink,
+            shadowOpacity: 0.14,
+            shadowRadius: 16,
+            shadowOffset: { width: 0, height: 9 },
+            elevation: 7,
+            opacity: Animated.multiply(exitOpacity, enterOpacity),
+            transform: [
+              { translateX: exitX },
+              { translateY: enterY },
+              { scale: Animated.multiply(exitScale, enterScale) },
+              { rotate: tilt },
+            ],
+          }}
+        >
+          <View style={row}>
+            <View style={{ flex: 1 }}>
+              <T color={blue}>ROOM SETUP / {i + 1} OF 10</T>
+              <T size={33}>{end ? "All set?" : steps[i][0]}</T>
+            </View>
+            <View style={{ width: 94, height: 90 }}>
+              <Aero mood={end ? 1 : 0} />
+            </View>
+          </View>
+          <View style={{ height: 8, backgroundColor: lilac, borderRadius: 8 }}>
+            <Animated.View
+              style={{
+                backgroundColor: blue,
+                height: 8,
+                borderRadius: 8,
+                width: prog.interpolate({
+                  inputRange: [0, steps.length],
+                  outputRange: ["10%", "100%"],
+                }),
+              }}
+            />
+          </View>
+          {i === 0 && (
+            <>
               <T soft>
-                {fields
-                  .filter((k) => visible(draft, k))
-                  .map((k) => labels[k] + "  " + draft[k])
-                  .join("  /  ")}
+                Enter coordinates in decimal degrees. Weather uses these
+                coordinates in forecast service mode.
               </T>
+              <Tap on={useDelhi}>
+                <T color={blue}>Use sample location · Delhi ↗</T>
+              </Tap>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Use my current location"
+                accessibilityState={{ disabled: locating, busy: locating }}
+                disabled={locating}
+                onPress={locate}
+                style={({ pressed }) => [
+                  {
+                    ...edge,
+                    borderRadius: 14,
+                    minHeight: 48,
+                    paddingHorizontal: 14,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 10,
+                    backgroundColor: paper,
+                    opacity: locating ? 0.65 : 1,
+                  },
+                  pressed && !locating && { opacity: 0.8 },
+                ]}
+              >
+                {locating ? (
+                  <ActivityIndicator size="small" color={blue} />
+                ) : (
+                  <I name="map-pin" color={blue} size={19} />
+                )}
+                <T color={blue}>
+                  {locating
+                    ? "Finding your location…"
+                    : "Use my current location"}
+                </T>
+              </Pressable>
+              {!!loc.message && (
+                <View accessibilityLiveRegion="polite">
+                  <T soft color={loc.status === "success" ? blue : ink}>
+                    {loc.message}
+                  </T>
+                </View>
+              )}
+            </>
+          )}
+          {end ? (
+            <>
+              <Card bg={lilac}>
+                <T size={25}>
+                  {draft.name} · {room(draft).volume_m3.toFixed(1)} m³
+                </T>
+              </Card>
+              {steps.map(([s, fields], j) => (
+                <Tap key={s} on={() => move(j)}>
+                  <T>{s} ↗</T>
+                  <T soft>
+                    {fields
+                      .filter((k) => visible(draft, k))
+                      .map((k) => labels[k] + "  " + draft[k])
+                      .join("  /  ")}
+                  </T>
+                </Tap>
+              ))}
+            </>
+          ) : (
+            steps[i][1]
+              .filter((k) => visible(draft, k))
+              .map((k) => {
+                const on = (s: string) => {
+                  set({ ...draft, [k]: s });
+                  if (k === "lat" || k === "lon")
+                    setLoc({ status: "idle", message: "" });
+                };
+                return choices[k] ? (
+                  <View key={k} style={{ gap: 10 }}>
+                    <T>{labels[k]}</T>
+                    <Pick list={choices[k]!} value={draft[k]} on={on} />
+                  </View>
+                ) : (
+                  <Field
+                    key={k}
+                    title={labels[k]}
+                    value={draft[k]}
+                    on={on}
+                    keyboardType={
+                      ["name", "lat", "lon", "wake"].includes(k)
+                        ? "default"
+                        : "decimal-pad"
+                    }
+                  />
+                );
+              })
+          )}
+          {!!error && <T>{error}</T>}
+          <B title={end ? "Save room" : "Continue"} on={next} />
+          {i > 0 && (
+            <Tap on={() => move(i - 1)}>
+              <T center>Previous step</T>
             </Tap>
-          ))}
-        </>
-      ) : (
-        steps[i][1]
-          .filter((k) => visible(draft, k))
-          .map((k) => {
-            const on = (s: string) => set({ ...draft, [k]: s });
-            return choices[k] ? (
-              <View key={k} style={{ gap: 10 }}>
-                <T>{labels[k]}</T>
-                <Pick list={choices[k]!} value={draft[k]} on={on} />
-              </View>
-            ) : (
-              <Field
-                key={k}
-                title={labels[k]}
-                value={draft[k]}
-                on={on}
-                keyboardType={
-                  ["name", "lat", "lon", "wake"].includes(k)
-                    ? "default"
-                    : "decimal-pad"
-                }
-              />
-            );
-          })
-      )}
-      {!!error && <T>{error}</T>}
-      <View style={{ flex: 1 }} />
-      <B title={end ? "Save room" : "Continue"} on={next} />
-      {i > 0 && (
-        <Tap on={() => move(i - 1)}>
-          <T center>Previous step</T>
-        </Tap>
-      )}
-    </>
+          )}
+        </Animated.View>
+      </View>
+    </View>
   );
 }

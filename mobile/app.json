@@ -12,7 +12,13 @@
           "speechRecognitionPermission": "Allow AeroGuard to turn spoken questions into editable text."
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow AeroGuard to use your location to fill the room coordinates."
+        }
+      ]
     ],
     "backgroundColor": "#F8F5ED",
     "ios": {

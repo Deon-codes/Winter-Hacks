@@ -1145,6 +1145,12 @@ export function Journey() {
           </Tap>
         ))}
       </View>
+            <Tap on={() => router.push("/Affordable")} style={split}>
+        <T size={15} color={blue}>
+          Affordable solutions
+        </T>
+        <I name="arrow-up-right" color={blue} />
+      </Tap>
     </View>
   );
 }
