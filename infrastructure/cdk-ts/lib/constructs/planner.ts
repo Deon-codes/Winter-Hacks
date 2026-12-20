@@ -60,7 +60,7 @@ export class PlannerConstruct extends Construct {
       architecture: lambda.Architecture.ARM_64,
       memorySize: 1024,
       timeout: cdk.Duration.seconds(60),
-      reservedConcurrentExecutions: 5, // Cost guard
+      reservedConcurrentExecutions: 0, // Cost guard
       logRetention: logs.RetentionDays.ONE_WEEK,
       environment: {
         PLANS_TABLE_NAME: props.plansTable.tableName,
