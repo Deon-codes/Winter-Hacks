@@ -109,8 +109,9 @@ def handler(event: dict, context: Any = None) -> dict:
             }
 
         # Fetch outdoor data from Open-Meteo
+        # Mobile app expects exactly 25 hourly values (24-hour forecast + 1 for interpolation)
         try:
-            outdoor = fetch_outdoor(lat, lon, hours=hours + 1)  # +1 for interpolation
+            outdoor = fetch_outdoor(lat, lon, hours=25)
         except OutdoorFetchError as exc:
             logger.error("forecast: Open-Meteo fetch failed: %s", exc)
             return {
@@ -134,13 +135,50 @@ def handler(event: dict, context: Any = None) -> dict:
                 }),
             }
 
-        # Align forecast to requested start time (interpolate if needed)
-        # For simplicity, we'll return the data starting from the closest hour
+        # Normalize to exactly 25 values, replace None with interpolated or default values
+        temp_c = outdoor["outdoor_temp_c"][:25]
+        pm25 = outdoor["outdoor_pm25_ugm3"][:25]
+        
+        # Replace None values with interpolation or reasonable defaults
+        # This ensures the mobile app receives valid numeric arrays
+        def fill_missing(arr: list, default: float) -> list[float]:
+            """Fill None values with linear interpolation or default."""
+            result = []
+            for i, val in enumerate(arr):
+                if val is not None:
+                    result.append(float(val))
+                else:
+                    # Try to interpolate between neighbors
+                    prev_idx = i - 1
+                    next_idx = i + 1
+                    prev_val = arr[prev_idx] if prev_idx >= 0 else None
+                    next_val = arr[next_idx] if next_idx < len(arr) else None
+                    
+                    if prev_val is not None and next_val is not None:
+                        # Linear interpolation
+                        result.append(float((prev_val + next_val) / 2))
+                    elif prev_val is not None:
+                        result.append(float(prev_val))
+                    elif next_val is not None:
+                        result.append(float(next_val))
+                    else:
+                        result.append(default)
+            return result
+        
+        temp_filled = fill_missing(temp_c, 15.0)  # Default 15°C
+        pm25_filled = fill_missing(pm25, 25.0)    # Default 25 µg/m³
+        
+        # Ensure exactly 25 values
+        while len(temp_filled) < 25:
+            temp_filled.append(temp_filled[-1] if temp_filled else 15.0)
+        while len(pm25_filled) < 25:
+            pm25_filled.append(pm25_filled[-1] if pm25_filled else 25.0)
+        
         response_data = {
             "start": start_str,
             "interval_minutes": 60,
-            "outdoor_temp_c": outdoor["outdoor_temp_c"][:hours],
-            "outdoor_pm25_ugm3": outdoor["outdoor_pm25_ugm3"][:hours],
+            "outdoor_temp_c": temp_filled[:25],
+            "outdoor_pm25_ugm3": pm25_filled[:25],
             "metadata": {
                 "source": outdoor.get("source", "open-meteo"),
                 "generated_at": outdoor.get("fetched_at"),

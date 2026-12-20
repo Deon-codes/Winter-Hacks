@@ -97,6 +97,10 @@ class AeroGuardStack(Stack):
             get_plan_function=self.lambdas.get_plan_function,
             feedback_function=self.lambdas.feedback_function,
             parse_room_function=self.lambdas.parse_room_function,
+            forecast_function=self.lambdas.forecast_function,
+            plan_function=self.lambdas.plan_function,
+            simulate_function=self.lambdas.simulate_function,
+            validate_function=self.lambdas.validate_function,
         )
 
         # --- EventBridge Scheduler (hourly outdoor refresh, per-room schedules) ---

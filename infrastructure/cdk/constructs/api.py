@@ -2,11 +2,18 @@
 
 Routes
 ------
+Room management (backend workflow):
 POST   /rooms          → put_room
 PUT    /rooms/{id}     → put_room
 GET    /rooms/{id}/plan → get_plan
 POST   /rooms/{id}/feedback → feedback
 POST   /rooms/parse    → parse_room
+
+Scientific endpoints (mobile app direct):
+GET    /forecast       → forecast
+POST   /plan           → plan
+POST   /simulate       → simulate
+POST   /validate       → validate
 
 Authorization
 -------------
@@ -38,6 +45,10 @@ class ApiConstruct(Construct):
         get_plan_function: lambda_.IFunction,
         feedback_function: lambda_.IFunction,
         parse_room_function: lambda_.IFunction,
+        forecast_function: lambda_.IFunction,
+        plan_function: lambda_.IFunction,
+        simulate_function: lambda_.IFunction,
+        validate_function: lambda_.IFunction,
         **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
@@ -78,6 +89,22 @@ class ApiConstruct(Construct):
             "ParseRoomIntegration",
             parse_room_function,
         )
+        forecast_integration = integrations.HttpLambdaIntegration(
+            "ForecastIntegration",
+            forecast_function,
+        )
+        plan_integration = integrations.HttpLambdaIntegration(
+            "PlanIntegration",
+            plan_function,
+        )
+        simulate_integration = integrations.HttpLambdaIntegration(
+            "SimulateIntegration",
+            simulate_function,
+        )
+        validate_integration = integrations.HttpLambdaIntegration(
+            "ValidateIntegration",
+            validate_function,
+        )
 
         # --- Routes ---
         # POST /rooms
@@ -113,4 +140,34 @@ class ApiConstruct(Construct):
             path="/rooms/parse",
             methods=[apigwv2.HttpMethod.POST],
             integration=parse_room_integration,
+        )
+
+        # --- Scientific endpoints (mobile app direct) ---
+        
+        # GET /forecast
+        self.http_api.add_routes(
+            path="/forecast",
+            methods=[apigwv2.HttpMethod.GET],
+            integration=forecast_integration,
+        )
+
+        # POST /plan
+        self.http_api.add_routes(
+            path="/plan",
+            methods=[apigwv2.HttpMethod.POST],
+            integration=plan_integration,
+        )
+
+        # POST /simulate
+        self.http_api.add_routes(
+            path="/simulate",
+            methods=[apigwv2.HttpMethod.POST],
+            integration=simulate_integration,
+        )
+
+        # POST /validate
+        self.http_api.add_routes(
+            path="/validate",
+            methods=[apigwv2.HttpMethod.POST],
+            integration=validate_integration,
         )

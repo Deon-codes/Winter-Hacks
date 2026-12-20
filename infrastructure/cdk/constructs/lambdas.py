@@ -23,6 +23,10 @@ class LambdasConstruct(Construct):
     - parse_room: POST /rooms/parse
     - refresh_outdoor: EventBridge Scheduler hourly trigger
     - notify: Step Functions notification delivery
+    - forecast: GET /forecast (outdoor weather + PM2.5)
+    - plan: POST /plan (scientific engine integration)
+    - simulate: POST /simulate (scientific engine integration)
+    - validate: POST /validate (scientific engine integration)
 
     All functions use:
     - Python 3.12 runtime
@@ -136,3 +140,51 @@ class LambdasConstruct(Construct):
         )
         rooms_table.grant_read_data(self.notify_function)
         events_table.grant_write_data(self.notify_function)
+
+        # --- forecast ---
+        self.forecast_function = lambda_.Function(
+            self,
+            "ForecastFunction",
+            function_name="aeroguard-forecast",
+            code=lambda_.Code.from_asset(".", exclude=["cdk.out", "node_modules", ".git", ".venv", "tests"]),
+            handler="infrastructure.backend.handlers.forecast.handler",
+            description="AeroGuard v2 — GET /forecast (Open-Meteo outdoor data)",
+            **common_props,
+        )
+        # forecast does not access DynamoDB — it fetches from Open-Meteo API
+
+        # --- plan ---
+        self.plan_function = lambda_.Function(
+            self,
+            "PlanFunction",
+            function_name="aeroguard-plan",
+            code=lambda_.Code.from_asset(".", exclude=["cdk.out", "node_modules", ".git", ".venv", "tests"]),
+            handler="infrastructure.backend.handlers.plan.handler",
+            description="AeroGuard v2 — POST /plan (scientific engine integration)",
+            **common_props,
+        )
+        # plan calls the scientific engine directly — no DynamoDB access
+
+        # --- simulate ---
+        self.simulate_function = lambda_.Function(
+            self,
+            "SimulateFunction",
+            function_name="aeroguard-simulate",
+            code=lambda_.Code.from_asset(".", exclude=["cdk.out", "node_modules", ".git", ".venv", "tests"]),
+            handler="infrastructure.backend.handlers.simulate.handler",
+            description="AeroGuard v2 — POST /simulate (scientific engine integration)",
+            **common_props,
+        )
+        # simulate calls the scientific engine directly — no DynamoDB access
+
+        # --- validate ---
+        self.validate_function = lambda_.Function(
+            self,
+            "ValidateFunction",
+            function_name="aeroguard-validate",
+            code=lambda_.Code.from_asset(".", exclude=["cdk.out", "node_modules", ".git", ".venv", "tests"]),
+            handler="infrastructure.backend.handlers.validate.handler",
+            description="AeroGuard v2 — POST /validate (scientific engine integration)",
+            **common_props,
+        )
+        # validate calls the scientific engine directly — no DynamoDB access
