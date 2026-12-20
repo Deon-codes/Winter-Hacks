@@ -1,6 +1,6 @@
 import { scenarioActions } from "./schedule";
 import React, { useEffect, useRef, useState } from "react";
-import { View, GestureResponderEvent, ActivityIndicator } from "react-native";
+import { View, GestureResponderEvent, ActivityIndicator, Platform } from "react-native";
 import { GLView } from "expo-gl";
 import { useIsFocused } from "expo-router";
 import { Part } from "./bedroom";
@@ -41,7 +41,11 @@ function Stage({
   const scene = useRef({ ...camera, ...settings }).current,
     engine = useRef<ReturnType<typeof renderer> | null>(null);
   Object.assign(scene, settings);
-  const [failed, fail] = useState(false),
+  // Expo GL can throw before onContextCreate on the Android 13 x86 emulator.
+  const [failed, fail] = useState(
+    Platform.OS === "android" && Platform.Version === 33 &&
+      Platform.constants.Fingerprint.includes("sdk_gphone64_x86_64"),
+  ),
     [ready, set] = useState(false);
   useEffect(
     () => () => {

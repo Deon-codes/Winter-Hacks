@@ -94,12 +94,8 @@ function Content({ reset }: { reset: () => void }) {
           </Card>
         </Tap>
         <B title={d.name + " · Manage rooms"} on={() => go("Rooms")} />
-<<<<<<< HEAD
         <B title="Affordable solutions" on={() => go("Affordable")} />
-        <T size={22}>Preferences</T>
-=======
         <T size={22}>Settings</T>
->>>>>>> 08cc266 (Added live 3D simulation and redesign)
         <ModeSelect />
         <Pick
           list={["Forecast service", "Demo weather"]}
@@ -218,22 +214,9 @@ function Content({ reset }: { reset: () => void }) {
     case "Predict":
       return <Impact initial={Number(metric)} />;
     case "Plan":
-<<<<<<< HEAD
       return (
         <>
-          <T size={36}>Your plan</T>
-          <ModeSelect />
-          <Card bg={lilac}>
-            <Summary m={p.metrics} />
-          </Card>
-          <View style={{ ...row, justifyContent: "space-between" }}>
-            <T size={23}>Timeline</T>
-            <Tap on={() => go("Compare")}>
-              <T color={blue}>Compare ↗</T>
-            </Tap>
-          </View>
-          <Timeline actions={actions} />
-          <B title="What-if simulator" on={() => go("Simulator")} />
+          <Journey />
           <B
             bg={paper}
             title="Improve air without buying anything"
@@ -241,9 +224,6 @@ function Content({ reset }: { reset: () => void }) {
           />
         </>
       );
-=======
-      return <Journey />;
->>>>>>> 08cc266 (Added live 3D simulation and redesign)
     case "Compare":
       return (
         <>
