@@ -47,7 +47,7 @@ export class SchedulerConstruct extends Construct {
     this.schedulerExecutionRole = new iam.Role(this, 'SchedulerExecutionRole', {
       roleName: 'aeroguard-scheduler-execution',
       assumedBy: new iam.ServicePrincipal('scheduler.amazonaws.com'),
-      description: 'AeroGuard v2 — EventBridge Scheduler execution role for per-room plan generation',
+      description: 'AeroGuard v2 EventBridge Scheduler execution role for per room plan generation',
     });
 
     // Grant permission to invoke the state machine
