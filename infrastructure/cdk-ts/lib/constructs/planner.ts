@@ -31,6 +31,7 @@ import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import * as ecr_assets from 'aws-cdk-lib/aws-ecr-assets';
 import { Construct } from 'constructs';
+declare const __dirname: string;
 
 export interface PlannerConstructProps {
   plansTable: dynamodb.Table;
@@ -43,7 +44,7 @@ export class PlannerConstruct extends Construct {
     super(scope, id);
 
     // --- Container image asset ---
-    const workspaceRoot = '/Users/deonraj/Desktop/VSCODE/W/Winter-Hacks';
+    const workspaceRoot = `${__dirname}/../../../../`;
     const dockerImage = new ecr_assets.DockerImageAsset(this, 'PlannerImage', {
       directory: workspaceRoot,
       file: 'aeroguard/Dockerfile',
